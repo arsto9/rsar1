@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#13283d">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي SitScan</title>
+<meta name="claude:search" content="محاكي تفاعلي لجهاز فحص الثدي بالموجات الميكروية بدون تلامس. يغيّر المستخدم كثافة الثدي ونوع الكتلة وحجمها وعمقها ويشغّل الحلول أو يطفيها، فيرى مسار الإشارة وانعكاساتها وصدى A-scan وميزانية dB والنتيجة. يضم قائمة المشاكل والحلول الناجحة والفاشلة والمصادر.">
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#13283d;--mut:#5a6b7d;--line:#d9e1e8;--acc:#0f766e;--ok:#2b8a3e;--part:#e67700;--fail:#c92a2a;--later:#5f3dc4;--lim:#495057}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+header small{color:#b8c7d6}
+nav{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;overflow-x:auto}
+nav button{flex:1;min-width:90px;border:0;background:none;padding:11px 6px;font:inherit;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{color:var(--acc);border-color:var(--acc)}
+main{max-width:1400px;margin:auto;padding:10px}
+section{display:none}section.on{display:block}
+.grid{display:grid;gap:10px;grid-template-columns:330px 1fr}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.card h2{font-size:15px;margin:2px 0 8px}
+label.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:7px 0;font-size:14px}
+label.row span b{color:var(--acc)}
+input[type=range]{width:55%}
+select{font:inherit;padding:3px;border-radius:6px;border:1px solid var(--line);max-width:60%}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button,.chips button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+.presets button.on,.chips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+canvas{width:100%;display:block;border-radius:10px;background:#fbfcfd}
+.cv2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.cv2{grid-template-columns:1fr}}
+.res{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lamp{width:58px;height:58px;border-radius:50%;flex:none;box-shadow:inset 0 -6px 12px rgba(0,0,0,.2)}
+.ev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ev span{font-size:12.5px;padding:4px 9px;border-radius:14px;background:#eef2f5;color:var(--mut)}
+.ev span.y{background:#d3f9d8;color:#1b5e20;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:right}
+td.n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;color:#fff;white-space:nowrap}
+.b-ok{background:var(--ok)}.b-part{background:var(--part)}.b-fail{background:var(--fail)}.b-later{background:var(--later)}.b-limit{background:var(--lim)}
+.prob{border-right:5px solid var(--acc)}
+.prob h3{margin:0 0 4px;font-size:15.5px}
+.prob .cause{color:var(--mut);font-size:13.5px;margin-bottom:6px}
+.sol{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--line)}
+.sol .tx{flex:1;font-size:13.5px}
+.sol .tx b{font-size:14px}
+.sol .why{color:var(--mut);display:block;margin-top:2px}
+.sol.failed .tx b{text-decoration:line-through;text-decoration-color:#c92a2a99}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:#cfd8e0;border-radius:12px;transition:.15s;cursor:pointer}
+.sw i:before{content:"";position:absolute;width:18px;height:18px;top:3px;right:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+i{background:var(--acc)}
+.sw input:checked+i:before{right:21px}
+.note{font-size:12.5px;color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.eq{direction:ltr;text-align:left;background:#f1f5f8;border-radius:8px;padding:8px 10px;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;overflow-x:auto}
+a{color:#1c63b7}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-left:4px;vertical-align:middle}
+.warn{background:#fff4e6;border:1px solid #ffd8a8;border-radius:8px;padding:6px 9px;font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<header><h1>محاكي SitScan</h1><small>فحص الثدي بالموجات الميكروية بدون تلامس · نموذج فيزيائي تقريبي للتعليم والتصميم</small></header>
+<nav>
+<button data-t="sim" class="on">المحاكي</button>
+<button data-t="probs">المشاكل والحلول</button>
+<button data-t="phys">الفيزياء والمصادر</button>
+</nav>
+<main>
+<!-- ================= SIM ================= -->
+<section id="sim" class="on">
+<div class="grid">
+<div>
+ <div class="card"><h2>مرحلة الجهاز</h2>
+  <div class="presets" id="presets">
+   <button data-p="none">بدون حلول</button>
+   <button data-p="s1" class="on">المرحلة 1</button>
+   <button data-p="s2">المرحلة 1+2</button>
+  </div>
+  <div class="note" style="margin-top:6px">تقدرين تشغلين أو تطفين أي حل لوحده من تبويب «المشاكل والحلول».</div>
+ </div>
+ <div class="card"><h2>المريضة</h2>
+  <label class="row">كثافة الثدي <select id="dens"><option value="0.1">دهني</option><option value="0.3" selected>متفرق</option><option value="0.6">غير متجانس</option><option value="0.85">كثيف جداً</option></select></label>
+  <label class="row"><span>سماكة الثدي (إلى جدار الصدر) <b id="v_tb"></b></span><input type="range" id="tb" min="3" max="9" step="0.5" value="5.5"></label>
+  <label class="row"><span>سعة التنفس <b id="v_br"></b></span><input type="range" id="br" min="0" max="5" step="0.5" value="2"></label>
+  <label class="row">تعرق على الجلد <input type="checkbox" id="sweat"></label>
+  <label class="row">واي فاي قريب <input type="checkbox" id="wifi" checked></label>
+  <label class="row">عدها فحص سابق (زيارة قديمة) <input type="checkbox" id="prev"></label>
+ </div>
+ <div class="card"><h2>الكتلة</h2>
+  <label class="row">النوع <select id="ttype"><option value="mal" selected>ورم خبيث</option><option value="ben">ورم ليفي حميد</option><option value="cyst">كيس مائي</option><option value="dcis">تكلسات / DCIS</option><option value="none">ماكو شي (ثدي سليم)</option></select></label>
+  <label class="row"><span>القطر <b id="v_sz"></b></span><input type="range" id="sz" min="3" max="30" step="1" value="10"></label>
+  <label class="row"><span>العمق من الجلد <b id="v_dp"></b></span><input type="range" id="dp" min="0.3" max="8" step="0.1" value="2.5"></label>
+  <label class="row"><span>البعد عن مركز الدوران <b id="v_rr"></b></span><input type="range" id="rr" min="0" max="1" step="0.05" value="0.6"></label>
+  <label class="row"><span>الاتجاه (عقرب الساعة) <b id="v_ck"></b></span><input type="range" id="ck" min="0" max="11.5" step="0.5" value="2"></label>
+ </div>
+ <div class="card"><h2>الإشارة</h2>
+  <label class="row"><span>تردد التحليل <b id="v_f"></b></span><input type="range" id="f" min="2" max="6" step="0.05" value="3"></label>
+  <div class="note">المسح الكامل 2–6 GHz (LiteVNA). هذا التردد الي تنحسب عليه خصائص الأنسجة.</div>
+ </div>
+</div>
+<div>
+ <div class="card"><h2>النتيجة</h2>
+  <div class="res"><div class="lamp" id="lamp"></div><div style="flex:1"><div id="verdict" style="font-weight:700;font-size:17px"></div><div id="vsub" class="note"></div></div></div>
+  <div class="ev" id="evid"></div>
+  <div id="warns"></div>
+ </div>
+ <div class="card"><h2>مسار الإشارة والانعكاسات (منظر جانبي)</h2>
+  <canvas id="cSide" height="300"></canvas>
+  <div class="legend"><span><i style="background:#1c7ed6"></i>ذاهبة</span><span><i style="background:#e8590c"></i>منعكسة (السُمك = القوة)</span><span><i style="background:#7048e8"></i>هزّات المسند</span><span><i style="background:#ff922b"></i>ليزر</span></div>
+ </div>
+ <div class="cv2">
+  <div class="card"><h2>المسار حول الثدي (منظر من فوك)</h2><canvas id="cTop" height="300"></canvas><div class="note" id="topnote"></div></div>
+  <div class="card"><h2>الصدى بالزمن (A-scan)</h2><canvas id="cScan" height="300"></canvas>
+   <div class="legend"><span><i style="background:#adb5bd"></i>خام</span><span><i style="background:#0f766e"></i>بعد المعالجة</span><span><i style="background:#c92a2a"></i>الضوضاء</span><span><i style="background:#f08c00"></i>بقايا الجلد</span></div></div>
+ </div>
+ <div class="card"><h2>ميزانية الإشارة (dB)</h2><table id="budget"></table></div>
+</div>
+</div>
+</section>
+<!-- ================= PROBLEMS ================= -->
+<section id="probs">
+<div class="card"><div class="chips" id="filt">
+<button data-f="all" class="on">الكل</button><button data-f="ok">نجح</button><button data-f="part">جزئي</button><button data-f="fail">لم ينجح</button><button data-f="later">مؤجَّل</button><button data-f="limit">حد معلن</button></div>
+<div class="note">الحلول الي جنبها مفتاح تأثّر على المحاكي مباشرة. الحلول الي <b style="color:var(--fail)">لم تنجح</b> مكتوب سبب فشلها.</div></div>
+<div id="plist"></div>
+</section>
+<!-- ================= PHYSICS ================= -->
+<section id="phys">
+<div class="card"><h2>القيم المحسوبة الآن</h2><table id="live"></table></div>
+<div class="card"><h2>المعادلات المستخدمة</h2>
+<p>1. الانعكاس بين وسطين (سماحية معقدة):</p><div class="eq">εc = ε' − j·σ/(ω·ε0) ,  Γ = (√εc1 − √εc2)/(√εc1 + √εc2)</div>
+<p>2. التوهين وسرعة الموجة:</p><div class="eq">k = (ω/c)·√εc ,  α = −Im(k) [Np/m] ,  v = c / Re(√εc)</div>
+<p>3. دقة التمييز بالعمق:</p><div class="eq">Δr = v / (2B) ,  B = 4 GHz (2–6 GHz)</div>
+<p>4. تشتت الكتلة (رايلي + حد بصري + رنين الحجم):</p><div class="eq">σ = π a² · min( 4(k_b a)⁴|K|² , |Γ_bt|² ) ,  K = (εt − εb)/(εt + 2εb)<br>رنين: +8 dB · exp(−((D/λ_in − 1)/0.35)²)</div>
+<p>5. صدى الكتلة (عدسة تركز بقعة نصف قطرها w):</p><div class="eq">P_t = C · T² · e^(−4αd) · σ/(π w²) · A_ap/(4π R²)</div>
+<p>6. بقايا الحركة:</p><div class="eq">P_motion = P_skin + 20·log10(4π δ / λ0)</div>
+<p>7. الصلابة (الجس بالهوا والهزّازات):</p><div class="eq">c_s = √(G/ρ) , G = E/3 ;  Δδ ≈ δ0 (1 − 1/C_E)(a/d)³</div>
+<p>8. التأخير خلال الكتلة (مرآة جدار الصدر):</p><div class="eq">Δt = 2D(√εt − √εb)/c</div>
+<div class="warn">النموذج تقريبي (شعاع واحد، طبقات مستوية، كتلة كروية). يعطي اتجاهات وأرقام بمرتبة صحيحة، مو بديل عن محاكاة FDTD أو تجربة على نموذج نسيجي.</div>
+</div>
+<div class="card"><h2>المصادر</h2><ul id="srcs" style="padding-right:18px;font-size:14px;line-height:1.8"></ul></div>
+</section>
+</main>
+<script>
+"use strict";
+// ---------- complex helpers ----------
+const C=(r,i=0)=>({r,i});
+const cadd=(a,b)=>C(a.r+b.r,a.i+b.i), csub=(a,b)=>C(a.r-b.r,a.i-b.i);
+const cmul=(a,b)=>C(a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r);
+const cdiv=(a,b)=>{const d=b.r*b.r+b.i*b.i;return C((a.r*b.r+a.i*b.i)/d,(a.i*b.r-a.r*b.i)/d)};
+const cabs=a=>Math.hypot(a.r,a.i);
+const csqrt=a=>{const m=cabs(a),r=Math.sqrt((m+a.r)/2),i=Math.sign(a.i||1)*Math.sqrt(Math.max(0,(m-a.r)/2));return C(r,a.i<0?-Math.abs(i):Math.abs(i))};
+const dB=x=>10*Math.log10(Math.max(x,1e-30)), undB=x=>Math.pow(10,x/10);
+const E0=8.854e-12, c0=3e8;
+// ---------- tissue table: [er@2GHz, sigma@2, er@6, sigma@6] (approx, Lazebnik 2007 / Gabriel 1996) ----------
+const T={skin:[38.6,1.2,35.1,3.9],fat:[5.2,0.12,4.8,0.37],fibro:[44,2.0,39,5.4],mal:[54,2.2,49.5,5.9],ben:[50,2.0,46,5.4],cyst:[72,2.3,67,6.6],dcis:[47,2.0,43,5.4],muscle:[53.3,1.6,49.5,5.3],water:[78,0.9,73,7]};
+function eps(name,f,mixP){let a;if(name==="bg"){const F=T.fat,G=T.fibro;a=F.map((v,i)=>v+mixP*(G[i]-v))}else a=T[name];
+ const t=(f-2)/4, er=a[0]+t*(a[2]-a[0]), sg=a[1]+t*(a[3]-a[1]);
+ return {er,sg,ec:C(er,-sg/(2*Math.PI*f*1e9*E0))}}
+const gam=(e1,e2)=>{const s1=csqrt(e1),s2=csqrt(e2);return cdiv(csub(s1,s2),cadd(s1,s2))};
+const alpha=(ec,f)=>{const k=csqrt(ec);return Math.abs(k.i)*2*Math.PI*f*1e9/c0};
+const vel=ec=>c0/csqrt(ec).r;
+// ---------- solutions state ----------
+const S={};
+const STAGE1=["standoff","cal","bh","gate","angsub","rpca","bilat","dualpol","isar","exhale","avg","ellipse","lens","puff","array4","res","mp","change","mirror","tilt","inspeed","twoEvid","reconf","nipple","dry","headrest","lbt","curtain","nometal","quality"];
+const STAGE2=["shakers","ecg","tr","hwcancel","dark","selftune","radiometry","harden","mobility","coil"];
+const ALLK=[...STAGE1,...STAGE2];
+function preset(p){ALLK.forEach(k=>S[k]=false);if(p!=="none"){STAGE1.forEach(k=>S[k]=true)}if(p==="s2"){STAGE2.forEach(k=>S[k]=true)}syncSwitches();run()}
+// ---------- problems data ----------
+const SRC={
+ laz:["Lazebnik et al. 2007 — خصائص أنسجة الثدي العازلة","https://uwcem.ece.wisc.edu/pdf/lazebnik_pmb07br.pdf"],
+ crit:["نقد طريقة قياس Lazebnik (PMC4083041)","https://pmc.ncbi.nlm.nih.gov/articles/PMC4083041"],
+ sam:["Samani et al. 2007 — صلابة 169 عينة","https://doi.org/10.1088/0031-9155/52/6/002"],
+ samf:["قيم الصلابة 1.9 مقابل 12 kPa (PMC3445741)","https://pmc.ncbi.nlm.nih.gov/articles/PMC3445741/figure/F8"],
+ rtm:["القياس الحراري RTM — NCT02514837","https://clinicaltrials.gov/study/NCT02514837"],
+ mit:["Zhang et al. 2019 — موجات فوق صوتية بالليزر بدون تلامس","https://doi.org/10.1038/s41377-019-0229-8"],
+ hmm:["HMMDI — PubMed 25571382","https://pubmed.ncbi.nlm.nih.gov/25571382/"],
+ coil:["التوصيلية بالترددات الواطية (PMC2758037)","https://pmc.ncbi.nlm.nih.gov/articles/PMC2758037"],
+ fel:["Felício et al. 2020 — نظام جاف بدون تلامس","https://repositorio.iscte-iul.pt/bitstream/10071/20915/1/Heterogeneous%20breast%20MWI%20v5_3rdSub%20v2.pdf"],
+ smog:["Smogavec & Gleich 2025 — إلغاء الصدى 16.1 dB","https://www.mdpi.com/2072-4292/17/10/1668"],
+ nct:["NCT05757427 — حدود الأنظمة السريرية","https://cdn.clinicaltrials.gov/large-docs/27/NCT05757427/Prot_000.pdf"],
+ dcis1:["DCIS خُمس السرطانات المكتشفة بالفحص (PMC3242612)","https://pmc.ncbi.nlm.nih.gov/articles/3242612"],
+ dcis2:["DCIS بعمر 40–49 (PubMed 12381707)","https://www.pubmed.ncbi.nlm.nih.gov/12381707/"],
+ iraq:["مراحل التشخيص ببغداد — Alwan 2017","https://bccru.uobaghdad.edu.iq/wp-content/uploads/sites/41/2018/12/the-stage-of-breast-cancer-at-the-time-of-diagnosis-correlation-with-the-clinicopathological-findings-among-iraqi-patients.pdf"],
+ kurd:["مراحل التشخيص بالسليمانية (PMC2797780)","https://pmc.ncbi.nlm.nih.gov/articles/PMC2797780"],
+ who:["مبادرة WHO لسرطان الثدي","https://www.who.int/initiatives/global-breast-cancer-initiative"],
+ stard:["STARD 2015 — معيار تقييم الدقة","https://www.equator-network.org/reporting-guidelines/stard/"]
+};
+const P=[
+{t:"انعكاس الجلد (المشكلة الأساسية)",c:"Γ هواء→جلد ≈ 0.72 فيرتد ~52% من القدرة. صدى الجلد أقوى من صدى الورم بـ 50–90 dB فيغطي عليه.",s:[
+ {n:"مسافة ثابتة وزاوية عمودية (ليزر + سيرفو)",st:"ok",k:"standoff",w:"صدى جلد منتظم يسهل طرحه"},
+ {n:"معايرة كل مسح بالجسم المرجعي",st:"ok",k:"cal",w:"يصحح انحراف الجهاز والكيبل"},
+ {n:"نافذة Blackman-Harris",st:"ok",k:"bh",w:"ذيول صدى الجلد من −13 إلى −92 dB"},
+ {n:"بوابة الزمن",st:"ok",k:"gate",w:"الجلد يوصل أول فيُقص. تحتاج الورم أعمق من دقة التمييز"},
+ {n:"طرح الزوايا",st:"ok",k:"angsub",w:"الجلد يتكرر بكل زاوية فينحذف"},
+ {n:"RPCA (فصل المكوّن المتكرر)",st:"ok",k:"rpca",w:"+6 dB"},
+ {n:"مقارنة الثديين",st:"ok",k:"bilat",w:"+5 dB"},
+ {n:"تثبيت الحركة ISAR",st:"ok",k:"isar",w:"تتبّع طور صدى الجلد مثل رادار السفن"},
+ {n:"إلغاء الصدى بالعتاد (نسخة معكوسة)",st:"later",k:"hwcancel",w:"المرحلة 2 · 16 dB",src:"smog"},
+ {n:"الحقل المظلم (استقبال مائل)",st:"later",k:"dark",w:"المرحلة 2 · يفوّت الانعكاس المرآوي"},
+ {n:"الشبّاك الذاتي الإلغاء",st:"later",k:"selftune",w:"المرحلة 2 · الانعكاس من 52% إلى ~7%"},
+ {n:"العدسة لإلغاء انعكاس الجلد",st:"fail",w:"لم ينجح: الانعكاس يصير عند الجلد نفسه ما دام بينهم هوا. العدسة تبقى للتركيز فقط",k:"lens",keepNote:"(المفتاح هنا = العدسة للتركيز)"},
+ {n:"جلد بسمك نصف موجة (شفافية عند ~12 GHz)",st:"fail",w:"لم ينجح: فقدان الجلد الكبير يبقي الانعكاس ~43% (محسوب)"},
+ {n:"ستيان/لاصقة مواءمة",st:"fail",w:"لم ينجح لهذا الجهاز: يحتاج تلامس واختبار توافق حيوي فيكسر ميزة الجهاز · خيار بحثي"}]},
+{t:"الورم بمركز الدوران",c:"نقطة على محور الدوران تبقى على نفس المسافة من الهوائي بكل الزوايا، فتبدو ثابتة مثل الجلد وينحذف صداها مع طرح الزوايا.",s:[
+ {n:"مسار بيضوي بالسكة",st:"ok",k:"ellipse",w:"البيضوي ما بيه نقطة متساوية البعد عن كل نقاطه ← مضمون هندسياً"},
+ {n:"مسار دائري",st:"fail",w:"لم ينجح: يخلق المشكلة نفسها (طفّي «مسار بيضوي» حتى تشوفيها)"},
+ {n:"زحزحة الكرسي",st:"fail",w:"لم يُعتمد: الكرسي يبقى ثابت بقرارك"}]},
+{t:"ضعف الاستقطاب المتعامد",c:"الإشارة المتعامدة أضعف بكثير.",s:[
+ {n:"استخدام الاستقطابين",st:"ok",k:"dualpol",w:"+3 dB، والمتعامد يصير دليل خشونة حواف الكتلة"}]},
+{t:"حركة التنفس",c:"2 ملم حركة تترك بقايا صدى ≈ −9.5 dB نسبة لصدى الجلد، أكبر من الورم.",s:[
+ {n:"القياس بنهاية الزفير (AD8302 بسرعة 2000/ث)",st:"ok",k:"exhale",w:"الحركة تنزل ~85%"},
+ {n:"ISAR",st:"ok",k:"isar",w:"البقايا إلى مستوى المايكرونات"},
+ {n:"حبس النفس 5 ثواني",st:"part",w:"بديل احتياطي داخل الجهاز"}]},
+{t:"حدود LiteVNA",c:"المدى الديناميكي >100 dB تحت 3 GHz و>80 dB فوقها.",s:[
+ {n:"تضييق IFBW + تكرار القياس",st:"ok",k:"avg",w:"+20 dB مضمونة إحصائياً"},
+ {n:"مصفوفة 4 هوائيات",st:"ok",k:"array4",w:"+6 dB"},
+ {n:"VNA مختبري",st:"part",w:"بديل إذا ما كفى"}]},
+{t:"الثدي الكثيف",c:"الفرق العازل بين الورم والنسيج الغدّي ≤ 10% تقريباً، فصدى الورم يضعف 20 dB أو أكثر.",src:["laz","crit"],s:[
+ {n:"قياس الصلابة (الجس بالهوا)",st:"ok",k:"puff",w:"الدهن والغدّي متقاربين والخبيث أصلب ~6 مرات",src:"sam"},
+ {n:"هزّازات المسند",st:"ok",k:"shakers",w:"المرحلة 2 · من جهة جدار الصدر"},
+ {n:"التركيز بعكس الزمن (الإصبع الافتراضي)",st:"part",k:"tr",w:"بحثي · +10 dB بالنقطة المركّزة"},
+ {n:"القياس الحراري",st:"part",k:"radiometry",w:"~50% · كل الأجهزة الحالية بالتلامس",src:"rtm"},
+ {n:"الملف المغناطيسي المزدوج",st:"part",k:"coil",w:"40–50% · إشارة ضعيفة وعمق 2–3 سم",src:"coil"},
+ {n:"الاعتماد على التباين العازل وحده",st:"fail",w:"لم ينجح بالثدي الكثيف"}]},
+{t:"الأورام العميقة",c:"الإشارة تضعف بالعمق وجدار الصدر يعكس بقوة.",s:[
+ {n:"جدار الصدر كمرآة",st:"ok",k:"mirror",w:"الكتلة تأخّر صدى الجدار ~0.3 ns (دهني) أو ~0.05 ns (كثيف)"},
+ {n:"إمالة المسند للأمام",st:"ok",k:"tilt",w:"تبعد الثدي عن الجدار"},
+ {n:"تردد واطي 2.4 GHz",st:"ok",w:"حرّكي «تردد التحليل» للأقل"},
+ {n:"مصفوفة هوائيات بالظهر",st:"fail",w:"لم ينجح: الإشارة تعبر 20–25 سم عضلات ورئة فتضعف ملايين المرات"},
+ {n:"سونار من ظهر الكرسي",st:"fail",w:"لم ينجح: الرئة (هوا) تعكس >99.9% من الموجات فوق الصوتية"}]},
+{t:"الأورام الصغيرة",c:"σ ∝ a⁶ : نص الحجم = −18 dB.",s:[
+ {n:"رنين الحجم",st:"ok",k:"res",w:"+7–9 dB والقطر من تردد الرنين"},
+ {n:"Matrix Pencil",st:"ok",k:"mp",w:"يحسّن دقة التمييز ×2"},
+ {n:"كشف التغيّر بين الزيارات",st:"ok",k:"change",w:"يشتغل إذا مفعّل «فحص سابق»"}]},
+{t:"الأورام الملاصقة للجلد",c:"الورم داخل صدى الجلد نفسه.",s:[
+ {n:"ليزر + 5.8 GHz + Matrix Pencil + الجس",st:"ok",w:"الجس أقوى ما يكون قرب السطح"}]},
+{t:"كيس أو كتلة صلبة",c:"الاثنين يعطون صدى.",s:[
+ {n:"سرعة الإشارة داخل الكتلة + الصلابة + الرنة",st:"ok",k:"inspeed",w:"الكيس εr≈72 أبطأ ~20%"}]},
+{t:"خبيث أو حميد",c:"لا يوجد جهاز تصوير يحسمه.",s:[
+ {n:"التصلّب بالضغط",st:"part",k:"harden",w:"المرحلة 2 · الخبيث يتصلب أكثر"},
+ {n:"ثابتة لو تتزحلق",st:"part",k:"mobility",w:"المرحلة 2 · الحميد يتزحلق"},
+ {n:"درجة خطورة من 6–8 أدلة",st:"ok",w:"الحسم بالخزعة فقط"},
+ {n:"بصمة نبض الدم (دوبلر)",st:"fail",w:"لم يُعتمد: مسجّلة سابقاً ببراءة اختراع"},
+ {n:"اختبار البرودة",st:"fail",w:"لم ينجح: التأثير صغير وغير مثبت"},
+ {n:"مراقبة اهتزاز الورم مباشرة",st:"fail",w:"لم ينجح: اهتزاز الجلد أقوى بـ>90 dB ← استُبدل بمراقبة الجلد"}]},
+{t:"التكلسات و DCIS",c:"حجمها 0.1–1 ملم.",src:["dcis1","dcis2"],s:[
+ {n:"فحص متكرر كل 6–12 شهر + نموذج خطورة",st:"limit",w:"حد معلن: خارج قدرة الموجات الميكروية"}]},
+{t:"الحلمة",c:"شكل أسطواني يعطي صدى قوي.",s:[
+ {n:"علامة مرجعية + استقطاب عمودي + زوايا مائلة + طرح النموذج",st:"ok",k:"nipple"}]},
+{t:"العرق",c:"طبقة ماي εr≈78 تزيد الانعكاس.",s:[
+ {n:"تجفيف بفوهة الهوا + كشف من طيف الصدى",st:"ok",k:"dry"}]},
+{t:"طيّة تحت الثدي",c:"الجزء السفلي يختفي.",s:[
+ {n:"الإيدين ورا الراس على مسند ثابت + إمالة + هوائي موجّه للأعلى",st:"ok",k:"headrest"},
+ {n:"مقابض معلّقة بالقوس",st:"fail",w:"لم ينجح: القوس يدور مع الأعمدة"}]},
+{t:"الغرفة والواي فاي",c:"2.4 و5.8 GHz مشتركة مع الواي فاي.",s:[
+ {n:"الاستماع قبل الإرسال + تجاوز القنوات",st:"ok",k:"lbt"},
+ {n:"ستارة مايلار + بوابة زمن",st:"ok",k:"curtain",w:"كلفة 25–55$"}]},
+{t:"الكرسي",c:"هيكل معدني يعكس، وتوقيت القلب يخربط الجس.",s:[
+ {n:"هيكل خشب/فايبر + ماص",st:"ok",k:"nometal"},
+ {n:"أقطاب ECG بمقابض مسند الراس",st:"ok",k:"ecg",w:"القياس بين النبضات"},
+ {n:"رفع المقعد بمحرك",st:"fail",w:"أُلغي: مكلف وغير لازم لأن العربات ترفع الهوائيات"}]},
+{t:"الإنذارات الكاذبة",c:"",src:["nct"],s:[
+ {n:"دليلان مستقلان على الأقل",st:"ok",k:"twoEvid"},
+ {n:"إعادة التأكيد بزاوية ثانية",st:"ok",k:"reconf"},
+ {n:"مقياس جودة + 3 ألوان",st:"ok",k:"quality"}]},
+{t:"مشاكل تشغيلية",c:"",s:[
+ {n:"صوت فوهة الهوا ← سماعات + إبلاغ المريضة",st:"ok"},
+ {n:"تداخل الملف مع المحرك ← ملف تفاضلي + محرك بعيد بسير",st:"ok"},
+ {n:"اهتزاز الهزّازات يوصل للهوائيات ← أرجل مطاطية + فصل الكرسي",st:"ok"},
+ {n:"إرهاق المريضة 25–30 دقيقة ← فترات راحة + إرشاد",st:"ok"},
+ {n:"اختبار ذاتي صباحي لكل حساس",st:"ok"}]},
+{t:"تقنيات مؤجلة",c:"",s:[
+ {n:"موجات فوق صوتية بالليزر بدون تلامس",st:"later",w:"المرحلة 3 · مكلفة ومختبرية",src:"mit"},
+ {n:"HMMDI",st:"later",w:"المرحلة 3 · تحتاج تلامس",src:"hmm"},
+ {n:"جسيمات نانوية للتباين",st:"later",w:"المرحلة 3"}]},
+{t:"حدود معلنة",c:"",src:["iraq","kurd","who","stard"],s:[
+ {n:"التشخيص النهائي بالخزعة فقط",st:"limit"},
+ {n:"أورام <7 ملم بالثدي الكثيف: فرصة <40%",st:"limit"},
+ {n:"لا توجد تجربة سريرية بعد",st:"limit",w:"يحتاج دراسة حسب STARD"}]}
+];
+const STL={ok:"نجح",part:"جزئي",fail:"لم ينجح",later:"مؤجَّل",limit:"حد معلن"};
+// ---------- model ----------
+const $=id=>document.getElementById(id);
+function inputs(){return{mix:+$("dens").value,tb:+$("tb").value/100,br:+$("br").value/1000,sweat:$("sweat").checked,wifi:$("wifi").checked,prev:$("prev").checked,
+ type:$("ttype").value,D:+$("sz").value/1000,d:+$("dp").value/100,rr:+$("rr").value,ck:+$("ck").value,f:+$("f").value}}
+function model(I){
+ const R={}, f=I.f, w=2*Math.PI*f*1e9, lam0=c0/(f*1e9);
+ let d=Math.min(I.d,I.tb-0.004); if(S.tilt&&d>I.tb*0.55) d*=0.88; R.dEff=d;
+ const air=C(1,0), sk=eps("skin",f), bg=eps("bg",f,I.mix), mu=eps("muscle",f);
+ const ttype=I.type==="none"?null:I.type, tu=ttype?eps(ttype,f):null;
+ const Rs=0.05, ts=0.0015, B=4e9;
+ const Cp=-3;
+ // skin
+ let surf=sk.ec; if(I.sweat&&!S.dry) surf=eps("water",f).ec;
+ let g1=cabs(gam(air,surf)); if(I.sweat&&!S.dry) g1=Math.max(g1,cabs(gam(air,eps("water",f).ec)));
+ let G1=g1*g1; if(S.selftune) G1=Math.min(G1,0.07);
+ R.Gas=cabs(gam(air,sk.ec)); R.G1=G1;
+ const g2=cabs(gam(sk.ec,bg.ec)), G2=g2*g2;
+ const T1=1-G1, T2=1-G2;
+ R.Ps=Cp+dB(G1);
+ const aS=alpha(sk.ec,f), aB=alpha(bg.ec,f);
+ R.aB=aB; R.vb=vel(bg.ec); R.vt=tu?vel(tu.ec):0;
+ const mp=S.mp?0.5:1; R.dr=R.vb/(2*B)*mp;
+ const att2=8.686*2*(aS*ts+aB*d);
+ R.att=att2;
+ const lamB=c0/(f*1e9)/csqrt(bg.ec).r, kb=2*Math.PI/lamB;
+ // tumor
+ R.Pt=-300; R.res=0; R.sig=0;
+ const a=I.D/2;
+ if(tu){
+  const K=cabs(cdiv(csub(tu.ec,bg.ec),cadd(tu.ec,cmul(C(2),bg.ec))));
+  const Gbt=cabs(gam(bg.ec,tu.ec)); R.K=K; R.Gbt=Gbt;
+  let sig=Math.PI*a*a*Math.min(4*Math.pow(kb*a,4)*K*K, Gbt*Gbt*1.0);
+  const lamIn=c0/(f*1e9)/csqrt(tu.ec).r;
+  const x=I.D/lamIn; let res=8*Math.exp(-Math.pow((x-1)/0.35,2));
+  R.lamIn=lamIn;
+  if(S.res){ // pick best frequency for resonance in 2–6 GHz
+   let best=res; for(let ff=2;ff<=6.001;ff+=0.05){const li=c0/(ff*1e9)/csqrt(eps(ttype,ff).ec).r;best=Math.max(best,8*Math.exp(-Math.pow((I.D/li-1)/0.35,2)))} R.resBest=best; res=best;
+  }
+  R.res=res; R.sig=sig;
+  const wspot=Math.max(S.lens?0.6*lamB:1.6*lamB, a);
+  const Aap=Math.PI*0.03*0.03, Rt=Rs+d;
+  const frac=sig/(Math.PI*wspot*wspot)*Aap/(4*Math.PI*Rt*Rt);
+  R.Pt=Cp+dB(T1*T1*T2*T2)-att2+dB(frac)+res;
+  if(S.dualpol) R.Pt+=3;
+  if(I.ck>=4.5&&I.ck<=7.5&&!S.headrest) {R.Pt-=15;R.foldLoss=true}
+ }
+ // chest wall
+ const Gbm=cabs(gam(bg.ec,mu.ec));
+ R.Pc=Cp+dB(T1*T1*T2*T2*Gbm*Gbm)-8.686*2*(aS*ts+aB*I.tb)-20*Math.log10((Rs+I.tb)/Rs);
+ // noise
+ let DR=f<=3?100:(f>=4?80:100-20*(f-3)); R.DR=DR;
+ let N=Cp-DR-(S.avg?20:0);
+ if(I.wifi&&!S.lbt) {N+=15;R.wifiHit=true}
+ R.N=N;
+ // suppression of skin echo at tumor bin
+ let sup=0; const parts=[];
+ const add=(v,lab)=>{sup+=v;parts.push([lab,v])};
+ add(S.standoff?15:5,S.standoff?"مسافة ثابتة + ليزر":"بدون تثبيت المسافة");
+ if(S.cal) add(10,"معايرة بالمرجع");
+ const SL=S.bh?92:13; let gateSup=0;
+ if(S.gate){ if(d>2*R.dr) gateSup=Math.min(SL,70); else if(d>R.dr) gateSup=Math.min(SL,70)*(d-R.dr)/R.dr; else gateSup=0; add(gateSup,"بوابة الزمن"+(S.bh?" + Blackman-Harris":" (نافذة عادية)"))}
+ R.gateSup=gateSup; R.SL=SL;
+ if(S.angsub) add(20,"طرح الزوايا");
+ if(S.rpca) add(6,"RPCA");
+ if(S.bilat) add(5,"مقارنة الثديين");
+ if(S.hwcancel) add(16,"إلغاء بالعتاد");
+ if(S.dark) add(10,"الحقل المظلم");
+ if(S.change&&I.prev) add(6,"كشف التغيّر");
+ sup=Math.min(sup,90);
+ R.sup=sup; R.supParts=parts;
+ R.Cs=R.Ps-sup;
+ // motion
+ let dl=I.br; if(S.exhale) dl*=0.15; if(S.isar) dl=Math.max(dl*0.02,6e-6); if(I.br===0) dl=1e-6;
+ R.dl=dl;
+ R.Cm=R.Ps+20*Math.log10(Math.min(1,4*Math.PI*dl/lam0))-(S.gate?gateSup:0)-(S.cal?5:0)-(S.angsub?6:0);
+ // other clutter
+ const others=[];
+ const nipNear=(I.ck>=11||I.ck<=1)&&I.rr<0.35;
+ if(nipNear&&!S.nipple) others.push(["الحلمة",-38]);
+ if(!S.curtain&&!S.gate) others.push(["انعكاسات الغرفة",-55]);
+ if(!S.nometal) others.push(["هيكل الكرسي المعدني",S.gate?-95:-60]);
+ // breast heterogeneity clutter (fibroglandular islands): not removed by angle subtraction
+ {const fa=eps("fat",f).ec, fi=eps("fibro",f).ec; const Kh=I.mix<0.5?cabs(cdiv(csub(fi,fa),cadd(fi,cmul(C(2),fa)))):cabs(cdiv(csub(fa,fi),cadd(fa,cmul(C(2),fi))));
+  const h=4*I.mix*(1-I.mix)+0.1, ah=0.004; const sigh=Math.PI*ah*ah*Math.min(4*Math.pow(kb*ah,4)*Kh*Kh,0.3)*h;
+  const wsp=Math.max(S.lens?0.6*lamB:1.6*lamB,ah); const frh=sigh/(Math.PI*wsp*wsp)*(Math.PI*0.03*0.03)/(4*Math.PI*(Rs+d)*(Rs+d));
+  let Ph=Cp+dB(T1*T1*T2*T2)-att2+dB(frh)+6*h; /* several scatterers per cell */ if(S.bilat)Ph-=5; if(S.rpca)Ph-=3; if(S.change&&I.prev)Ph-=12; if(S.dualpol)Ph-=2;
+  R.Ph=Ph; others.push(["تشتت أنسجة الثدي الغدية",Ph]);}
+ R.others=others;
+ // centre problem: tumor echo removed by angle subtraction when circular
+ R.centerKill=false;
+ const rng=rangeVar(I); R.rangeVar=rng;
+ if(tu&&S.angsub&&rng<R.dr/4){R.Pt-=20;R.centerKill=true}
+ // total interference
+ let tot=undB(N)+undB(R.Cs)+undB(R.Cm); others.forEach(o=>tot+=undB(o[1]));
+ R.I=dB(tot);
+ let gain=(S.array4?6:0);
+ R.snr=R.Pt-R.I+gain;
+ // false alarm in MW channel when no tumor: residual clutter above noise
+ R.clutterOverNoise=dB(tot-undB(N))-N;
+ // ---- stiffness ----
+ const CE={mal:6,ben:2,cyst:1.4,dcis:1.1}[ttype]||1; R.CE=CE;
+ const skinSNR=Math.min(60,R.Ps-N); const resDisp=lam0/(4*Math.PI)*Math.pow(10,-skinSNR/20)/10; // lock-in multi-tone averaging R.resDisp=resDisp;
+ let st=0;
+ if(tu){
+  if(S.puff){const dd=Math.max(d,a*1.1); st+=0.0007*(1-1/CE)*Math.pow(a/dd,3)*1.5*(S.ecg?1.2:1)}
+  if(S.shakers){const h=Math.max(I.tb-d,a*1.1); let v=0.0002*(1-1/CE)*Math.pow(a/h,2)*0.6; if(S.tr) v*=3.2; st+=v}
+ }
+ R.stDisp=st; R.stRatio=st/(3*resDisp);
+ // ---- evidences ----
+ const E=[];
+ const mw=R.snr>=6; E.push(["الموجات الميكروية",mw,`SNR ${R.snr.toFixed(1)} dB`]);
+ E.push(["الصلابة (جس)",R.stRatio>=1,`${(st*1e6).toFixed(1)} µm / حد ${(3*resDisp*1e6).toFixed(1)} µm`]);
+ const ring=!!tu&&S.res&&R.res>3&&R.snr>=6; E.push(["بصمة الرنة",ring,ring?`D≈${(I.D*1000).toFixed(0)} ملم`:""]);
+ let mir=false; if(tu&&S.mirror){const dt=2*I.D*(csqrt(tu.ec).r-csqrt(bg.ec).r)/c0; R.mirDt=dt; mir=Math.abs(dt)>2e-11&&(R.Pc-R.I)>15&&d>I.tb*0.45}
+ E.push(["مرآة جدار الصدر",mir,R.mirDt?`Δt ${(R.mirDt*1e9).toFixed(3)} ns`:""]);
+ const th=!!tu&&S.radiometry&&ttype==="mal"&&d<0.03&&I.D>=0.01; E.push(["حراري",th,""]);
+ const cl=!!tu&&S.coil&&I.D>=0.015&&d<0.025&&ttype!=="dcis"; E.push(["الملف",cl,""]);
+ const ch=!!tu&&S.change&&I.prev&&(R.snr>=3||R.stRatio>=0.6); E.push(["تغيّر عن الزيارة السابقة",ch,""]);
+ R.E=E;
+ // independent channels: microwave group (echo/ring/mirror) counts once
+ R.nDet=[E[0][1]||E[2][1]||E[3][1],E[1][1],E[4][1],E[5][1]].filter(Boolean).length;
+ // classification
+ let cls="";
+ if(R.nDet>0&&tu){
+  if(S.inspeed&&I.D>=0.008&&R.snr>=10){cls+=ttype==="cyst"?"سرعة داخلية بطيئة ← غالباً كيس مائي. ":"سرعة داخلية ← كتلة صلبة. "}
+  if(S.harden&&R.stRatio>=1) cls+=ttype==="mal"?"تتصلب بالضغط (مؤشر خبث). ":"تصلّب قليل بالضغط. ";
+  if(S.mobility&&R.stRatio>=1) cls+=ttype==="mal"?"لازگة بالنسيج (مؤشر خبث). ":(ttype==="ben"?"تتزحلق (مؤشر حميد). ":"");
+ }
+ R.cls=cls;
+ // false alarm (no tumor)
+ R.fa=false; if(!tu){ if(R.clutterOverNoise>8 && !S.twoEvid) R.fa=true; }
+ return R;
+}
+function pathXY(th,ell){const a=ell?1.25:1,b=ell?0.8:1;return[a*Math.cos(th),b*Math.sin(th)]}
+function tumorXY(I){const ang=(I.ck/12)*2*Math.PI-Math.PI/2;const r=I.rr*0.055;return[r*Math.cos(ang),r*Math.sin(ang)]}
+function rangeVar(I){const R0=0.11,[tx,ty]=tumorXY(I);let mn=1e9,mx=-1e9;for(let i=0;i<72;i++){const th=i/72*2*Math.PI;const[px,py]=pathXY(th,S.ellipse);const r=Math.hypot(px*R0-tx,py*R0-ty);mn=Math.min(mn,r);mx=Math.max(mx,r)}return mx-mn}
+// ---------- UI: problems ----------
+let filt="all";
+function renderProbs(){
+ const L=$("plist");let h="";
+ P.forEach((p,i)=>{
+  const sols=p.s.filter(s=>filt==="all"||s.st===filt); if(!sols.length) return;
+  h+=`<div class="card prob"><h3>${i+1}. ${p.t}</h3>${p.c?`<div class="cause">${p.c}</div>`:""}`;
+  if(p.src) h+=`<div class="note">المصادر: ${p.src.map(k=>`<a href="${SRC[k][1]}" target="_blank" rel="noopener">${SRC[k][0]}</a>`).join(" · ")}</div>`;
+  sols.forEach(s=>{
+   const sw=s.k?`<label class="sw"><input type="checkbox" data-k="${s.k}" ${S[s.k]?"checked":""}><i></i></label>`:`<span style="width:42px;flex:none"></span>`;
+   h+=`<div class="sol ${s.st==="fail"?"failed":""}">${sw}<div class="tx"><span class="badge b-${s.st}">${STL[s.st]}</span> <b>${s.n}</b>${s.keepNote?` <span class="note">${s.keepNote}</span>`:""}${s.w?`<span class="why">${s.w}</span>`:""}${s.src?`<span class="why"><a href="${SRC[s.src][1]}" target="_blank" rel="noopener">${SRC[s.src][0]}</a></span>`:""}</div></div>`;
+  });
+  h+=`</div>`;
+ });
+ L.innerHTML=h;
+}
+function syncSwitches(){document.querySelectorAll("input[data-k]").forEach(el=>el.checked=!!S[el.dataset.k])}
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){S[k]=e.target.checked;syncSwitches();document.querySelectorAll("#presets button").forEach(b=>b.classList.remove("on"));run()}});
+$("filt").onclick=e=>{if(e.target.dataset.f){filt=e.target.dataset.f;document.querySelectorAll("#filt button").forEach(b=>b.classList.toggle("on",b===e.target));renderProbs()}};
+$("presets").onclick=e=>{const p=e.target.dataset.p;if(!p)return;document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("on",b===e.target));preset(p)};
+document.querySelector("nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===e.target));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t));if(t==="sim"){resize();}};
+["dens","tb","br","sweat","wifi","prev","ttype","sz","dp","rr","ck","f"].forEach(id=>$(id).addEventListener("input",run));
+// ---------- render results ----------
+let I0,R0;
+const fmt=(x,n=1)=>(x<-250?"—":x.toFixed(n));
+function run(){
+ const I=inputs(); I0=I;
+ $("v_tb").textContent=(I.tb*100).toFixed(1)+" سم";$("v_br").textContent=(I.br*1000).toFixed(1)+" ملم";
+ $("v_sz").textContent=(I.D*1000).toFixed(0)+" ملم";$("v_dp").textContent=(I.d*100).toFixed(1)+" سم";
+ $("v_rr").textContent=I.rr<0.12?"بالمركز":(I.rr*100).toFixed(0)+"%";$("v_ck").textContent=(I.ck===0?12:I.ck).toString().replace(".5",":30");
+ $("v_f").textContent=I.f.toFixed(2)+" GHz";
+ const R=model(I); R0=R;
+ // verdict
+ const tumor=I.type!=="none";
+ let col,txt,sub;
+ const need=S.twoEvid?2:1;
+ if(R.fa){col="#c92a2a";txt="أحمر — إنذار كاذب!";sub="ماكو كتلة، بس بقايا الجلد تجاوزت الضوضاء ونقص قاعدة «دليلين». شغّلي «دليلان مستقلان»."}
+ else if(R.nDet>=need&&tumor){col="#e03131";txt="أحمر — منطقة مشكوكة";sub=`${R.nDet} قنوات مستقلة. ${R.cls}الحسم بالخزعة.`}
+ else if(R.nDet>=1&&tumor){col="#fab005";txt="أصفر — دليل واحد";sub=S.reconf?"إعادة الفحص بزاوية ثانية نفس الجلسة.":"يحتاج تأكيد."}
+ else if(tumor){col="#2b8a3e";txt="أخضر — لم تُكتشف";sub=I.type==="dcis"?"متوقَّع: التكلسات/DCIS حد معلن للجهاز.":"الكتلة فاتت على الجهاز (سلبي كاذب). جرّبي تشغيل حلول أكثر.";col="#868e96";txt="لم تُكتشف الكتلة"}
+ else {col="#2b8a3e";txt="أخضر — سليم";sub="ماكو أدلة وماكو إنذار كاذب."}
+ $("lamp").style.background=col;$("verdict").textContent=txt;$("verdict").style.color=col;$("vsub").textContent=sub;
+ $("evid").innerHTML=R.E.map(e=>`<span class="${e[1]?"y":""}">${e[1]?"✔":"✖"} ${e[0]}${e[2]?" · "+e[2]:""}</span>`).join("");
+ const W=[];
+ if(R.centerKill) W.push("⚠ الكتلة قريبة من مركز الدوران والمسار دائري: طرح الزوايا حذف صداها (−20 dB). شغّلي «مسار بيضوي».");
+ if(R.wifiHit) W.push("⚠ الواي فاي رفع الضوضاء 15 dB. الحل: «الاستماع قبل الإرسال».");
+ if(R.foldLoss) W.push("⚠ الكتلة بمنطقة الطيّة (الجزء السفلي) وما مفعّل مسند الراس: −15 dB.");
+ if(I.sweat&&!S.dry) W.push("⚠ طبقة العرق زادت انعكاس الجلد.");
+ if(I.d<R.dr*1.5&&tumor) W.push("ℹ الكتلة داخل منطقة صدى الجلد (أقرب من دقة التمييز): الجس هو الأقوى هنا.");
+ $("warns").innerHTML=W.map(w=>`<div class="warn">${w}</div>`).join("");
+ // budget
+ const rows=[["صدى الجلد",R.Ps],["صدى الكتلة (بعد العبور والتوهين"+(R.res>0.5?` + رنين ${R.res.toFixed(1)}`:"")+")",R.Pt],["صدى جدار الصدر",R.Pc],["الفجوة جلد ← كتلة",R.Ps-R.Pt],["كبت صدى الجلد",R.sup],["بقايا الجلد بموقع الكتلة",R.Cs],["بقايا حركة التنفس",R.Cm],["تشتت الأنسجة الغدية",R.Ph],["أرضية الضوضاء",R.N],["مجموع التداخل",R.I],["SNR الكتلة (+مصفوفة)",R.snr]];
+ let bh=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${fmt(r[1])} dB</td></tr>`).join("");
+ bh+=`<tr><td colspan="2" class="note">تفصيل الكبت: ${R.supParts.map(p=>p[0]+" "+p[1].toFixed(0)).join(" · ")}${R.others.length?" | تداخل إضافي: "+R.others.map(o=>o[0]+" "+o[1]+" dB").join(" · "):""}</td></tr>`;
+ $("budget").innerHTML=bh;
+ // live physics
+ const f=I.f, bg=eps("bg",f,I.mix), sk=eps("skin",f);
+ const lv=[["εr الجلد / σ",sk.er.toFixed(1)+" / "+sk.sg.toFixed(2)+" S/m"],["εr الخلفية / σ",bg.er.toFixed(1)+" / "+bg.sg.toFixed(2)+" S/m"],["|Γ| هواء→جلد",R.Gas.toFixed(3)+"  ("+(R.Gas*R.Gas*100).toFixed(0)+"%)"],["|K| تباين الكتلة",R.K?R.K.toFixed(3):"—"],["سرعة الموجة بالخلفية",(R.vb/1e8).toFixed(2)+" ×10⁸ m/s"],["دقة التمييز Δr",(R.dr*100).toFixed(2)+" سم"],["التوهين α",R.aB.toFixed(1)+" Np/m"],["التوهين ذهاب+إياب",R.att.toFixed(1)+" dB"],["λ داخل الكتلة",R.lamIn?(R.lamIn*1000).toFixed(1)+" ملم":"—"],["تباين الصلابة E",R.CE+"×"],["دقة قياس الإزاحة",(R.resDisp*1e6).toFixed(1)+" µm"],["الحركة المتبقية",(R.dl*1e6).toFixed(0)+" µm"],["تغيّر المسافة للكتلة خلال الدوران",(R.rangeVar*1000).toFixed(1)+" ملم"]];
+ $("live").innerHTML=lv.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join("");
+ drawScan();drawTop(true);
+}
+// ---------- canvases ----------
+const cv={side:$("cSide"),top:$("cTop"),scan:$("cScan")};
+function fit(c){const dpr=Math.min(2,window.devicePixelRatio||1);const w=c.clientWidth||300,h=+c.getAttribute("height");c.width=w*dpr;c.height=h*dpr;c.style.height=h+"px";const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);return[x,w,h]}
+let ctx={};function resize(){for(const k in cv){ctx[k]=fit(cv[k])}if(I0){drawScan();drawTop(true)}}
+window.addEventListener("resize",resize);
+function txt(x,s,X,Y,o={}){x.save();x.font=(o.b?"bold ":"")+(o.s||12)+"px system-ui,Tahoma";x.fillStyle=o.c||"#13283d";x.textAlign=o.a||"center";x.direction="rtl";x.fillText(s,X,Y);x.restore()}
+function drawScan(){
+ const [x,W,H]=ctx.scan, R=R0, I=I0; x.clearRect(0,0,W,H);
+ const L=40,Rr=W-8,Tp=12,Bt=H-30;
+ const ymin=-150,ymax=0, Y=v=>Tp+(ymax-Math.max(ymin,Math.min(ymax,v)))/(ymax-ymin)*(Bt-Tp);
+ const vb=R.vb, ts=2*0.05/c0, tT=ts+2*R.dEff/vb, tC=ts+2*I.tb/vb, tmax=tC*1.25, X=t=>L+t/tmax*(Rr-L);
+ x.strokeStyle="#e3e9ef";x.lineWidth=1;x.fillStyle="#5a6b7d";x.font="10px system-ui";x.textAlign="right";
+ for(let v=0;v>=ymin;v-=30){x.beginPath();x.moveTo(L,Y(v));x.lineTo(Rr,Y(v));x.stroke();x.fillText(v,L-3,Y(v)+3)}
+ x.textAlign="center";for(let t=0;t<=tmax;t+=0.5e-9){x.fillText((t*1e9).toFixed(1),X(t),Bt+12)}
+ txt(x,"الزمن (ns)",(L+Rr)/2,H-4,{s:11,c:"#5a6b7d"});
+ const tw=1/4e9;
+ const peak=(t0,P,SL,t)=>{const u=(t-t0)/tw;const main=P-40*u*u;const side=P-SL-6*Math.log10(1+Math.abs(u));return Math.max(main,side)};
+ const raw=t=>{let v=-400;v=Math.max(v,peak(ts,R.Ps,13,t));if(R.Pt>-250)v=Math.max(v,peak(tT,R.Pt,13,t));v=Math.max(v,peak(tC,R.Pc,13,t));return Math.max(v,R.N)};
+ const Psk=R.Ps-(R.sup-R.gateSup);
+ const proc=t=>{let v=-400;const gateEdge=ts+2*R.dr/vb;let skin=peak(ts,Psk,R.SL,t);if(S.gate&&t>gateEdge)skin=Math.min(skin,R.Cs);v=Math.max(v,skin);if(R.Pt>-250)v=Math.max(v,peak(tT,R.Pt+(S.array4?6:0),R.SL,t));v=Math.max(v,peak(tC,R.Pc,R.SL,t));return Math.max(v,R.I)};
+ const plot=(fn,col,lw)=>{x.beginPath();for(let i=0;i<=400;i++){const t=i/400*tmax;const yy=Y(fn(t));i?x.lineTo(X(t),yy):x.moveTo(X(t),yy)}x.strokeStyle=col;x.lineWidth=lw;x.stroke()};
+ plot(raw,"#adb5bd",1.2);plot(proc,"#0f766e",2);
+ x.setLineDash([5,4]);x.strokeStyle="#c92a2a";x.beginPath();x.moveTo(L,Y(R.N));x.lineTo(Rr,Y(R.N));x.stroke();
+ x.strokeStyle="#f08c00";x.beginPath();x.moveTo(X(tT)-25,Y(R.Cs));x.lineTo(X(tT)+25,Y(R.Cs));x.stroke();x.setLineDash([]);
+ txt(x,"جلد",X(ts),Y(R.Ps)-4,{s:11,b:1});if(R.Pt>-250)txt(x,"كتلة",X(tT),Y(R.Pt+(S.array4?6:0))-6,{s:11,b:1,c:R.snr>=6?"#0f766e":"#c92a2a"});txt(x,"جدار الصدر",X(tC),Y(R.Pc)-4,{s:11,b:1});
+}
+let ang=0;
+function drawTop(still){
+ const [x,W,H]=ctx.top, I=I0; x.clearRect(0,0,W,H);
+ const cx=W/2,cy=H/2+8,sc=Math.min(W,H)/0.34;
+ x.fillStyle="#e9eef3";x.beginPath();x.arc(cx,cy,0.15*sc,0,7);x.fill();x.strokeStyle="#aab6c2";x.stroke();
+ txt(x,"القرص الدوار",W-8,H-8,{s:10,c:"#5a6b7d",a:"right"});
+ // chair behind breast (patient faces down/front)
+ x.fillStyle="#495057";x.fillRect(cx-0.07*sc,cy-0.135*sc,0.14*sc,0.03*sc);
+ txt(x,"الكرسي",cx,cy-0.14*sc,{s:10,c:"#495057"});
+ // breast
+ x.fillStyle="#f1d3bd";x.strokeStyle="#c49a7c";x.beginPath();x.ellipse(cx,cy,0.055*sc,0.055*sc,0,0,7);x.fill();x.stroke();
+ // path
+ const R0p=0.11;x.setLineDash([4,4]);x.strokeStyle="#0f766e";x.beginPath();for(let i=0;i<=72;i++){const[p,q]=pathXY(i/72*2*Math.PI,S.ellipse);const X=cx+p*R0p*sc,Y=cy+q*R0p*sc;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();x.setLineDash([]);
+ // tumor
+ const[tx,ty]=tumorXY(I);
+ if(I.type!=="none"){x.fillStyle="#c92a2a";x.beginPath();x.arc(cx+tx*sc,cy+ty*sc,Math.max(3,I.D/2*sc),0,7);x.fill()}
+ x.fillStyle="#13283d";x.beginPath();x.arc(cx,cy,2.5,0,7);x.fill();
+ // antenna
+ const[p,q]=pathXY(ang,S.ellipse);const ax=cx+p*R0p*sc,ay=cy+q*R0p*sc;
+ x.strokeStyle="#1c7ed6";x.lineWidth=1.5;x.beginPath();x.moveTo(ax,ay);x.lineTo(cx+tx*sc,cy+ty*sc);x.stroke();x.lineWidth=1;
+ x.fillStyle="#0f766e";x.beginPath();x.arc(ax,ay,7,0,7);x.fill();
+ // mini graph range vs angle
+ const gx=8,gy=8,gw=Math.min(120,W*0.32),gh=46;x.fillStyle="rgba(255,255,255,.9)";x.fillRect(gx,gy,gw,gh);x.strokeStyle="#d9e1e8";x.strokeRect(gx,gy,gw,gh);
+ const rs=[];for(let i=0;i<=60;i++){const th=i/60*2*Math.PI;const[a,b]=pathXY(th,S.ellipse);rs.push(Math.hypot(a*R0p-tx,b*R0p-ty))}
+ const mn=Math.min(...rs),mx=Math.max(...rs),span=Math.max(mx-mn,0.03);
+ x.beginPath();rs.forEach((r,i)=>{const X=gx+4+i/60*(gw-8),Y=gy+gh-6-(r-mn)/span*(gh-14);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.strokeStyle=R0.centerKill?"#c92a2a":"#0f766e";x.lineWidth=1.6;x.stroke();x.lineWidth=1;
+ txt(x,"المسافة للكتلة ↔ الزاوية",gx+gw/2,gy+10,{s:9,c:"#5a6b7d"});
+ $("topnote").textContent=`تغيّر المسافة للكتلة خلال الدورة: ${(R0.rangeVar*1000).toFixed(1)} ملم (دقة التمييز ${(R0.dr*1000).toFixed(0)} ملم). `+(R0.centerKill?"ثابت تقريباً ← ينحذف مع الجلد ✖":"متغيّر ← يبقى بعد طرح الزوايا ✔");
+}
+let tAnim=0;
+function drawSide(){
+ const [x,W,H]=ctx.side, I=I0, R=R0; x.clearRect(0,0,W,H);
+ const sy=H/0.26, sx=Math.max(sy,(W-120)/(0.06+I.tb+0.05)), s=sy; const oy=H/2;
+ const xb=12, xBody=xb+18, xWall=xBody+Math.min(0.06*sx,W*0.18), tbpx=I.tb*sx, xSkin=xWall+tbpx, xAnt=Math.min(W-30,xSkin+0.05*sx+30);
+ // backrest
+ x.fillStyle="#2b2f36";x.fillRect(xb,oy-0.11*s,16,0.22*s);
+ for(let k=0;k<6;k++){const yy=oy-0.09*s+k*0.036*s;x.fillStyle=S.shakers?"#e03131":"#6c757d";x.beginPath();x.arc(xb+8,yy,4,0,7);x.fill()}
+ // torso + lung + ribs
+ x.fillStyle="#f1d3bd";x.fillRect(xBody,oy-0.11*s,xWall-xBody,0.22*s);
+ x.fillStyle="#dfe7ee";x.beginPath();x.ellipse((xBody+xWall)/2-4,oy,(xWall-xBody)/3,0.08*s,0,0,7);x.fill();
+ x.fillStyle="#c9a98d";x.fillRect(xWall-6,oy-0.1*s,8,0.2*s);
+ // breast
+ const bh=0.07*s;x.fillStyle="#f5dcc8";x.strokeStyle="#c49a7c";x.beginPath();x.moveTo(xWall,oy-bh*1.35);x.quadraticCurveTo(xSkin+8,oy-bh*0.9,xSkin,oy);x.quadraticCurveTo(xSkin+8,oy+bh*0.9,xWall,oy+bh*1.35);x.closePath();x.fill();x.stroke();
+ // fibroglandular blobs
+ x.fillStyle=`rgba(232,170,150,${0.15+I.mix*0.6})`;x.beginPath();x.ellipse((xWall+xSkin)/2,oy,(xSkin-xWall)*0.38,bh*0.8,0,0,7);x.fill();
+ // skin line
+ x.strokeStyle=I.sweat&&!S.dry?"#4dabf7":"#b07a58";x.lineWidth=3;x.beginPath();x.moveTo(xSkin-3,oy-bh*0.6);x.quadraticCurveTo(xSkin+3,oy,xSkin-3,oy+bh*0.6);x.stroke();x.lineWidth=1;
+ // tumor
+ const xT=xSkin-R.dEff*sx, rT=Math.min(bh*0.7,Math.max(3,I.D/2*sx));
+ if(I.type!=="none"){x.fillStyle=I.type==="cyst"?"#74c0fc":(I.type==="ben"?"#69db7c":"#c92a2a");x.beginPath();x.arc(xT,oy,rT,0,7);x.fill();if(I.type==="dcis"){x.fillStyle="#fff";for(let i=0;i<6;i++){x.beginPath();x.arc(xT-rT+Math.random()*2*rT,oy-rT+Math.random()*2*rT,1.2,0,7);x.fill()}}}
+ // antenna + lens
+ x.fillStyle="#e9ecef";x.strokeStyle="#5d6773";x.fillRect(xAnt,oy-14,24,28);x.strokeRect(xAnt,oy-14,24,28);
+ x.fillStyle="#c9a227";x.beginPath();x.moveTo(xAnt,oy-9);x.lineTo(xAnt-14,oy);x.lineTo(xAnt,oy+9);x.fill();
+ if(S.lens){x.fillStyle="#a5d8ff";x.beginPath();x.ellipse(xAnt-20,oy,4,18,0,0,7);x.fill()}
+ // laser
+ if(S.standoff){x.setLineDash([4,4]);x.strokeStyle="#ff922b";x.beginPath();x.moveTo(xAnt+4,oy-26);x.lineTo(xSkin,oy-8);x.stroke();x.setLineDash([]);x.fillStyle="#343a40";x.fillRect(xAnt,oy-32,20,10)}
+ // labels
+ txt(x,"ظهر الكرسي",xb+8,oy+0.11*s+14,{s:10});txt(x,"جدار الصدر",xWall,oy-0.11*s-4,{s:10});txt(x,"الجلد",xSkin,oy-bh*1.0-6,{s:10});txt(x,"هوائي",xAnt+12,oy+30,{s:10});
+ // animated pulse
+ const lvl=P=>Math.max(0.6,Math.min(7,(P+140)/18));
+ const path=[xAnt-22,xSkin,xT+rT,xWall];
+ const T=(tAnim%2400)/2400;
+ const goX=path[0]-(path[0]-path[3])*Math.min(1,T*1.6);
+ x.strokeStyle="#1c7ed6";x.lineWidth=3;x.beginPath();x.moveTo(path[0],oy);x.lineTo(goX,oy);x.stroke();
+ const rf=(xs,P,off)=>{if(goX<=xs){const back=(xs-goX);const xe=Math.min(path[0],xs+back*1.0);x.strokeStyle="#e8590c";x.globalAlpha=0.85;x.lineWidth=lvl(P);x.beginPath();x.moveTo(xs,oy+off);x.lineTo(xe,oy+off);x.stroke();x.globalAlpha=1;
+  if(xe>=path[0]-1)txt(x,fmt(P,0)+" dB",path[0]-40,oy+off+(off<0?-3:11),{s:10,c:"#e8590c",b:1})}};
+ rf(xSkin,R.Ps,-10);if(I.type!=="none")rf(xT+rT,R.Pt,8);rf(xWall,R.Pc,22);
+ x.lineWidth=1;
+ // shaker waves
+ if(S.shakers){const ph=(tAnim%1200)/1200;for(let k=0;k<3;k++){const r=((ph+k/3)%1)*(xSkin-xb);x.strokeStyle=`rgba(112,72,232,${0.5*(1-r/(xSkin-xb))})`;x.beginPath();x.arc(xb+8,oy,r,-0.6,0.6);x.stroke()}
+  if(S.tr&&I.type!=="none"){const g=x.createRadialGradient(xT,oy,0,xT,oy,rT*3);g.addColorStop(0,"rgba(255,107,0,.55)");g.addColorStop(1,"rgba(255,107,0,0)");x.fillStyle=g;x.beginPath();x.arc(xT,oy,rT*3,0,7);x.fill()}}
+ // air puff
+ if(S.puff){x.strokeStyle="rgba(77,171,247,.7)";for(let k=0;k<3;k++){const yy=oy+bh*0.55+k*5;x.beginPath();x.moveTo(xAnt-6,yy+10);x.lineTo(xSkin+6,yy);x.stroke()}}
+}
+let last=0;
+function loop(ts){if(document.getElementById("sim").classList.contains("on")&&!document.hidden){if(ts-last>33){tAnim+=ts-last;ang+=(ts-last)/1000*0.6;last=ts;drawSide();drawTop()}}else last=ts;requestAnimationFrame(loop)}
+// ---------- sources ----------
+$("srcs").innerHTML=Object.values(SRC).map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a></li>`).join("");
+// ---------- init ----------
+resize();preset("s1");renderProbs();requestAnimationFrame(loop);
+if("serviceWorker" in navigator&&location.protocol==="https:"){try{navigator.serviceWorker.register("sw.js")}catch(e){}}
+</script>
+</body>
+</html>
