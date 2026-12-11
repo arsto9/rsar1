@@ -7,7 +7,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>محاكي SitScan</title>
-<meta name="claude:search" content="محاكي تفاعلي لجهاز فحص الثدي بالموجات الميكروية بدون تلامس. يغيّر المستخدم كثافة الثدي ونوع الكتلة وحجمها وعمقها ويشغّل الحلول أو يطفيها، فيرى مسار الإشارة وانعكاساتها وصدى A-scan وميزانية dB والنتيجة. يضم قائمة المشاكل والحلول الناجحة والفاشلة والمصادر.">
+<meta name="claude:search" content="محاكي فيزيائي لجهاز فحص الثدي بالموجات الميكروية بدون تلامس، يحل معادلات ماكسويل (FDTD) ويبني الصورة ويحاكي الموجات القصّية للصلابة. يغيّر المستخدم كثافة الثدي ونوع الكتلة وحجمها وعمقها ويشغّل الحلول أو يطفيها، فيرى مسار الإشارة وانعكاساتها وصدى A-scan وميزانية dB والنتيجة. يضم قائمة المشاكل والحلول الناجحة والفاشلة والمصادر.">
 <style>
 :root{--bg:#f3f6f9;--card:#fff;--ink:#13283d;--mut:#5a6b7d;--line:#d9e1e8;--acc:#0f766e;--ok:#2b8a3e;--part:#e67700;--fail:#c92a2a;--later:#5f3dc4;--lim:#495057}
 *{box-sizing:border-box}
@@ -65,18 +65,94 @@ a{color:#1c63b7}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-left:4px;vertical-align:middle}
 .warn{background:#fff4e6;border:1px solid #ffd8a8;border-radius:8px;padding:6px 9px;font-size:13px;margin-top:6px}
+.go{width:100%;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:700;font-size:16px;padding:13px;cursor:pointer;margin-top:4px}
+.console{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#0d1b26;color:#c6d4e1;border-radius:10px;padding:10px 12px;line-height:1.9}
+.console .ok{color:#8ce99a}.console .run{color:#ffd43b}.console .note{color:#8aa0b4}
+.bar{height:6px;background:#e3e9ef;border-radius:3px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 </style>
 </head>
 <body>
 <header><h1>محاكي SitScan</h1><small>فحص الثدي بالموجات الميكروية بدون تلامس · نموذج فيزيائي تقريبي للتعليم والتصميم</small></header>
 <nav>
-<button data-t="sim" class="on">المحاكي</button>
+<button data-t="scan" class="on">الفحص الحي</button>
+<button data-t="stiff">الصلابة</button>
+<button data-t="calc">الحاسبة السريعة</button>
 <button data-t="probs">المشاكل والحلول</button>
 <button data-t="phys">الفيزياء والمصادر</button>
 </nav>
 <main>
-<!-- ================= SIM ================= -->
-<section id="sim" class="on">
+<!-- ================= LIVE SCAN (FDTD) ================= -->
+<section id="scan" class="on">
+<div class="grid">
+<div>
+ <div class="card"><h2>مرحلة الجهاز</h2>
+  <div class="presets" id="presets2">
+   <button data-p="none">بدون حلول</button>
+   <button data-p="s1" class="on">المرحلة 1</button>
+   <button data-p="s2">المرحلة 1+2</button>
+  </div>
+  <label class="row">مسار الهوائي <select id="x_path"><option value="1" selected>بيضوي (السكة)</option><option value="0">دائري</option></select></label>
+  <label class="row">عدد مواقع القياس <select id="x_nant"><option value="12">12 (أسرع)</option><option value="24" selected>24</option><option value="36">36 (أدق)</option></select></label>
+ </div>
+ <div class="card"><h2>المريضة</h2>
+  <label class="row">كثافة الثدي <select id="x_dens"><option value="0.1">دهني</option><option value="0.3" selected>متفرق</option><option value="0.6">غير متجانس</option><option value="0.85">كثيف جداً</option></select></label>
+  <label class="row"><span>بروز الثدي <b id="xv_tb"></b></span><input type="range" id="x_tb" min="40" max="80" step="5" value="55"></label>
+  <label class="row"><span>نسيج المريضة (بذرة) <b id="xv_seed"></b></span><input type="range" id="x_seed" min="1" max="20" step="1" value="3"></label>
+  <label class="row"><span>سعة التنفس <b id="xv_br"></b></span><input type="range" id="x_br" min="0" max="4" step="0.5" value="1.5"></label>
+  <label class="row">واي فاي قريب <input type="checkbox" id="x_wifi" checked></label>
+  <label class="row">عدها فحص سابق قبل سنة (بدون الكتلة) <input type="checkbox" id="x_prev" checked></label>
+ </div>
+ <div class="card"><h2>الكتلة</h2>
+  <label class="row">النوع <select id="x_type"><option value="mal" selected>ورم خبيث (حواف شوكية)</option><option value="ben">ورم ليفي حميد (أملس)</option><option value="cyst">كيس مائي</option><option value="dcis">تكلسات / DCIS</option><option value="none">ماكو شي (ثدي سليم)</option></select></label>
+  <label class="row"><span>القطر <b id="xv_D"></b></span><input type="range" id="x_D" min="3" max="25" step="1" value="10"></label>
+  <label class="row"><span>البعد عن مركز الدوران <b id="xv_r"></b></span><input type="range" id="x_r" min="0" max="0.85" step="0.05" value="0.45"></label>
+  <label class="row"><span>الاتجاه <b id="xv_a"></b></span><input type="range" id="x_a" min="-70" max="70" step="5" value="25"></label>
+ </div>
+ <button id="x_go" class="go">▶ ابدأ الفحص</button>
+ <div class="note" style="margin-top:6px">المسح يحل معادلات ماكسويل فعلياً (FDTD). يستغرق ثواني على الموبايل. تغيير الحلول بعد المسح يعيد المعالجة فوراً بدون إعادة المسح.</div>
+</div>
+<div>
+ <div class="card"><h2>شاشة الجهاز</h2>
+  <div class="console" id="x_con"></div>
+  <div class="bar"><i id="x_bar"></i></div>
+ </div>
+ <div class="cv2">
+  <div class="card"><h2>الموجات داخل الثدي (مقطع أفقي حي)</h2><canvas id="x_live" height="320"></canvas>
+   <div class="legend"><span><i style="background:#d6336c"></i>مجال +</span><span><i style="background:#1c7ed6"></i>مجال −</span><span><i style="background:#0f766e"></i>مواقع الهوائي</span></div></div>
+  <div class="card"><h2>الصورة المعاد بناؤها</h2><canvas id="x_img" height="320"></canvas>
+   <div class="legend"><span><i style="background:#ffb000"></i>طاقة الصدى</span><span><i style="background:#13283d;height:2px"></i>مكان الكتلة الحقيقي (مخفي عن الجهاز)</span><span>✚ أقوى نقطة يحددها الجهاز</span></div></div>
+ </div>
+ <div class="card"><h2>الإشارات المسجلة (كل موقع = عمود)</h2><canvas id="x_sino" height="210"></canvas>
+  <div class="note">يسار: خام بعد المعايرة. يمين: بعد إزالة الجلد. الخط الأفقي الساطع جوه = صدى الجلد.</div></div>
+ <div class="card"><h2>تقرير الفحص</h2><div id="x_rep" class="note">شغّلي الفحص.</div></div>
+</div>
+</div>
+</section>
+<!-- ================= STIFFNESS ================= -->
+<section id="stiff">
+<div class="grid">
+<div>
+ <div class="card"><h2>قناة الصلابة: هزّازات المسند</h2>
+  <div class="note">تستخدم نفس المريضة والكتلة من «الفحص الحي». الهزّازات تبعث موجات قصّية (50–100 هيرتز) من جهة الظهر، والهوائيات تقيس وصولها لسطح الجلد بدقة مايكرونات.</div>
+  <label class="row"><span>تردد الهزة <b id="sv_f"></b></span><input type="range" id="s_f" min="40" max="120" step="10" value="70"></label>
+  <label class="row"><span>دقة قياس الإزاحة <b id="sv_n"></b></span><input type="range" id="s_n" min="0.2" max="5" step="0.1" value="0.6"></label>
+  <button id="s_go" class="go">▶ شغّل الهزّازات</button>
+ </div>
+ <div class="card note">الصلابة (Samani 2007): الدهن ≈ النسيج الغدّي (~2 kPa)، الخبيث ~12 kPa، الحميد ~4 kPa. سرعة الموجة القصّية c = √(E/3ρ). المقارنة مع القياس المرجعي (الثدي الثاني أو الزيارة السابقة).</div>
+</div>
+<div>
+ <div class="cv2">
+  <div class="card"><h2>الموجات القصّية (حي)</h2><canvas id="s_live" height="320"></canvas></div>
+  <div class="card"><h2>تأخير الوصول عند الجلد</h2><canvas id="s_plot" height="320"></canvas>
+   <div class="legend"><span><i style="background:#0f766e"></i>Δt لكل نقطة</span><span><i style="background:#c92a2a"></i>حد الكشف (4σ)</span></div></div>
+ </div>
+ <div class="card"><h2>النتيجة</h2><div id="s_rep" class="note">شغّلي الهزّازات.</div></div>
+</div>
+</div>
+</section>
+
+<!-- ================= QUICK CALC ================= -->
+<section id="calc">
 <div class="grid">
 <div>
  <div class="card"><h2>مرحلة الجهاز</h2>
@@ -145,7 +221,9 @@ a{color:#1c63b7}
 <p>6. بقايا الحركة:</p><div class="eq">P_motion = P_skin + 20·log10(4π δ / λ0)</div>
 <p>7. الصلابة (الجس بالهوا والهزّازات):</p><div class="eq">c_s = √(G/ρ) , G = E/3 ;  Δδ ≈ δ0 (1 − 1/C_E)(a/d)³</div>
 <p>8. التأخير خلال الكتلة (مرآة جدار الصدر):</p><div class="eq">Δt = 2D(√εt − √εb)/c</div>
-<div class="warn">النموذج تقريبي (شعاع واحد، طبقات مستوية، كتلة كروية). يعطي اتجاهات وأرقام بمرتبة صحيحة، مو بديل عن محاكاة FDTD أو تجربة على نموذج نسيجي.</div>
+<p><b>الفحص الحي (FDTD):</b> يحل معادلتي ماكسويل على شبكة 1.2 ملم (مقطع أفقي ثنائي الأبعاد، استقطاب TMz)، خطوة زمنية 2.8 ps، نبضة 1.4–6.2 GHz، طبقة ماصة على الحدود، ومعايرة بالغرفة الفارغة لكل موقع. النسيج الغدّي مولَّد عشوائياً حسب الكثافة، والورم الخبيث بحواف شوكية. المعالجة: محاذاة صدى الجلد (ليزر + ISAR)، مرشح جيران لإزالة الجلد، بوابة زمنية، كشف التغيّر عن الفحص السابق، ثم صورة Delay-and-Sum مع معامل التماسك.</p>
+<p><b>الصلابة:</b> معادلة الموجة القصّية c=√(E/3ρ) على شبكة 2.4 ملم، مصدر هزّازات من جهة الظهر، وقياس فرق زمن الوصول عند الجلد بالارتباط المتقاطع.</p>
+<div class="warn">حدود: مقطع ثنائي الأبعاد (الواقع ثلاثي الأبعاد)، خصائص الأنسجة عند 4 GHz بدون تشتت ترددي، والحاسبة السريعة نموذج شعاع واحد تقريبي. يعطي اتجاهات وأرقام بمرتبة صحيحة، مو بديل عن محاكاة FDTD أو تجربة على نموذج نسيجي.</div>
 </div>
 <div class="card"><h2>المصادر</h2><ul id="srcs" style="padding-right:18px;font-size:14px;line-height:1.8"></ul></div>
 </section>
@@ -171,10 +249,10 @@ const alpha=(ec,f)=>{const k=csqrt(ec);return Math.abs(k.i)*2*Math.PI*f*1e9/c0};
 const vel=ec=>c0/csqrt(ec).r;
 // ---------- solutions state ----------
 const S={};
-const STAGE1=["standoff","cal","bh","gate","angsub","rpca","bilat","dualpol","isar","exhale","avg","ellipse","lens","puff","array4","res","mp","change","mirror","tilt","inspeed","twoEvid","reconf","nipple","dry","headrest","lbt","curtain","nometal","quality"];
+const STAGE1=["collar","standoff","cal","bh","gate","angsub","rpca","bilat","dualpol","isar","exhale","avg","ellipse","lens","puff","array4","res","mp","change","mirror","tilt","inspeed","twoEvid","reconf","nipple","dry","headrest","lbt","curtain","nometal","quality"];
 const STAGE2=["shakers","ecg","tr","hwcancel","dark","selftune","radiometry","harden","mobility","coil"];
 const ALLK=[...STAGE1,...STAGE2];
-function preset(p){ALLK.forEach(k=>S[k]=false);if(p!=="none"){STAGE1.forEach(k=>S[k]=true)}if(p==="s2"){STAGE2.forEach(k=>S[k]=true)}syncSwitches();run()}
+function preset(p){ALLK.forEach(k=>S[k]=false);if(p!=="none"){STAGE1.forEach(k=>S[k]=true)}if(p==="s2"){STAGE2.forEach(k=>S[k]=true)}syncSwitches();run();if(window.onS)onS()}
 // ---------- problems data ----------
 const SRC={
  laz:["Lazebnik et al. 2007 — خصائص أنسجة الثدي العازلة","https://uwcem.ece.wisc.edu/pdf/lazebnik_pmb07br.pdf"],
@@ -211,8 +289,9 @@ const P=[
  {n:"العدسة لإلغاء انعكاس الجلد",st:"fail",w:"لم ينجح: الانعكاس يصير عند الجلد نفسه ما دام بينهم هوا. العدسة تبقى للتركيز فقط",k:"lens",keepNote:"(المفتاح هنا = العدسة للتركيز)"},
  {n:"جلد بسمك نصف موجة (شفافية عند ~12 GHz)",st:"fail",w:"لم ينجح: فقدان الجلد الكبير يبقي الانعكاس ~43% (محسوب)"},
  {n:"ستيان/لاصقة مواءمة",st:"fail",w:"لم ينجح لهذا الجهاز: يحتاج تلامس واختبار توافق حيوي فيكسر ميزة الجهاز · خيار بحثي"}]},
-{t:"الورم بمركز الدوران",c:"نقطة على محور الدوران تبقى على نفس المسافة من الهوائي بكل الزوايا، فتبدو ثابتة مثل الجلد وينحذف صداها مع طرح الزوايا.",s:[
- {n:"مسار بيضوي بالسكة",st:"ok",k:"ellipse",w:"البيضوي ما بيه نقطة متساوية البعد عن كل نقاطه ← مضمون هندسياً"},
+{t:"الورم بمركز الدوران",c:"نقطة على محور الدوران تبقى على نفس المسافة من الهوائي بكل الزوايا، فتبدو ثابتة مثل الجلد وينحذف صداها مع طرح الزوايا. المحاكاة الحية بيّنت إن الورم بالمركز يكون أيضاً عميق (قريب من جدار الصدر)، فالموجات الميكروية وحدها ما تلقطه بأي مسار.",s:[
+ {n:"مسار بيضوي بالسكة",st:"part",k:"ellipse",w:"يكسر التماثل هندسياً، بس يخلي بُعد الجلد متغير فإزالة صداه تصير أصعب. بالمحاكاة الحية ما كفى وحده"},
+ {n:"قناة الصلابة (هزّازات المسند) للعمق والمركز",st:"ok",k:"shakers",w:"الموجة القصّية توصل من جهة الظهر وما تتأثر بالمركز"},
  {n:"مسار دائري",st:"fail",w:"لم ينجح: يخلق المشكلة نفسها (طفّي «مسار بيضوي» حتى تشوفيها)"},
  {n:"زحزحة الكرسي",st:"fail",w:"لم يُعتمد: الكرسي يبقى ثابت بقرارك"}]},
 {t:"ضعف الاستقطاب المتعامد",c:"الإشارة المتعامدة أضعف بكثير.",s:[
@@ -225,6 +304,10 @@ const P=[
  {n:"تضييق IFBW + تكرار القياس",st:"ok",k:"avg",w:"+20 dB مضمونة إحصائياً"},
  {n:"مصفوفة 4 هوائيات",st:"ok",k:"array4",w:"+6 dB"},
  {n:"VNA مختبري",st:"part",w:"بديل إذا ما كفى"}]},
+{t:"حدود الدهن والنسيج الغدّي",c:"أقوى صدى داخل الثدي مو الورم، بل الحد بين الدهن (εr≈5) والغدّة (εr≈40): Γ≈0.5. ظهرت بالمحاكاة الحية كأقوى تشويش بالثدي المتفرق والكثيف.",s:[
+ {n:"مقارنة مع فحص المريضة السابق (كشف التغيّر)",st:"ok",k:"change",w:"الأنسجة الثابتة تنطرح وتبقى الكتلة الجديدة. بالمحاكاة: SCR من −8 إلى +13 dB تقريباً (ثدي متفرق) · يحتاج «فحص سابق»"},
+ {n:"الصورة الميكروية وحدها",st:"fail",w:"لم ينجح بالثدي المتفرق والكثيف: حدود الغدّة أقوى من الورم"},
+ {n:"معامل التماسك (Coherence Factor) بالصورة",st:"part",w:"يقلل التشويش المبعثر بس ما يشيل الحدود الحقيقية"}]},
 {t:"الثدي الكثيف",c:"الفرق العازل بين الورم والنسيج الغدّي ≤ 10% تقريباً، فصدى الورم يضعف 20 dB أو أكثر.",src:["laz","crit"],s:[
  {n:"قياس الصلابة (الجس بالهوا)",st:"ok",k:"puff",w:"الدهن والغدّي متقاربين والخبيث أصلب ~6 مرات",src:"sam"},
  {n:"هزّازات المسند",st:"ok",k:"shakers",w:"المرحلة 2 · من جهة جدار الصدر"},
@@ -232,6 +315,9 @@ const P=[
  {n:"القياس الحراري",st:"part",k:"radiometry",w:"~50% · كل الأجهزة الحالية بالتلامس",src:"rtm"},
  {n:"الملف المغناطيسي المزدوج",st:"part",k:"coil",w:"40–50% · إشارة ضعيفة وعمق 2–3 سم",src:"coil"},
  {n:"الاعتماد على التباين العازل وحده",st:"fail",w:"لم ينجح بالثدي الكثيف"}]},
+{t:"صدى جسم المريضة حول قاعدة الثدي",c:"الهوائي يشوف سطح الصدر جنب الثدي عبر الهوا، فصداه يوصل بنفس وقت صدى الأنسجة العميقة (الموجة أبطأ داخل الثدي) ويغطي عليها. ظهرت بالمحاكاة الحية.",s:[
+ {n:"حلقة ماصة حول قاعدة الثدي (مادة ماصة للموجات)",st:"ok",k:"collar",w:"تمتص صدى الجسم ~30 dB · تحتاج إعادة المسح"},
+ {n:"بوابة زمنية لكل هوائي حسب أقرب سطح للجسم",st:"part",w:"تقص صدى الجسم بس تقص معه الأنسجة العميقة"}]},
 {t:"الأورام العميقة",c:"الإشارة تضعف بالعمق وجدار الصدر يعكس بقوة.",s:[
  {n:"جدار الصدر كمرآة",st:"ok",k:"mirror",w:"الكتلة تأخّر صدى الجدار ~0.3 ns (دهني) أو ~0.05 ns (كثيف)"},
  {n:"إمالة المسند للأمام",st:"ok",k:"tilt",w:"تبعد الثدي عن الجدار"},
@@ -442,10 +528,10 @@ function renderProbs(){
  L.innerHTML=h;
 }
 function syncSwitches(){document.querySelectorAll("input[data-k]").forEach(el=>el.checked=!!S[el.dataset.k])}
-document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){S[k]=e.target.checked;syncSwitches();document.querySelectorAll("#presets button").forEach(b=>b.classList.remove("on"));run()}});
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){S[k]=e.target.checked;syncSwitches();document.querySelectorAll("#presets button,#presets2 button").forEach(b=>b.classList.remove("on"));run();if(window.onS)onS()}});
 $("filt").onclick=e=>{if(e.target.dataset.f){filt=e.target.dataset.f;document.querySelectorAll("#filt button").forEach(b=>b.classList.toggle("on",b===e.target));renderProbs()}};
 $("presets").onclick=e=>{const p=e.target.dataset.p;if(!p)return;document.querySelectorAll("#presets button").forEach(b=>b.classList.toggle("on",b===e.target));preset(p)};
-document.querySelector("nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===e.target));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t));if(t==="sim"){resize();}};
+document.querySelector("nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===e.target));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t));if(t==="calc"){resize();}};
 ["dens","tb","br","sweat","wifi","prev","ttype","sz","dp","rr","ck","f"].forEach(id=>$(id).addEventListener("input",run));
 // ---------- render results ----------
 let I0,R0;
@@ -587,12 +673,440 @@ function drawSide(){
  if(S.puff){x.strokeStyle="rgba(77,171,247,.7)";for(let k=0;k<3;k++){const yy=oy+bh*0.55+k*5;x.beginPath();x.moveTo(xAnt-6,yy+10);x.lineTo(xSkin+6,yy);x.stroke()}}
 }
 let last=0;
-function loop(ts){if(document.getElementById("sim").classList.contains("on")&&!document.hidden){if(ts-last>33){tAnim+=ts-last;ang+=(ts-last)/1000*0.6;last=ts;drawSide();drawTop()}}else last=ts;requestAnimationFrame(loop)}
+function loop(ts){if(document.getElementById("calc").classList.contains("on")&&!document.hidden){if(ts-last>33){tAnim+=ts-last;ang+=(ts-last)/1000*0.6;last=ts;drawSide();drawTop()}}else last=ts;requestAnimationFrame(loop)}
 // ---------- sources ----------
 $("srcs").innerHTML=Object.values(SRC).map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a></li>`).join("");
 // ---------- init ----------
 resize();preset("s1");renderProbs();requestAnimationFrame(loop);
 if("serviceWorker" in navigator&&location.protocol==="https:"){try{navigator.serviceWorker.register("sw.js")}catch(e){}}
+</script>
+<script>
+/* ===== SitScan v2: real 2D FDTD microwave scan + shear-wave stiffness ===== */
+(function(){
+"use strict";
+const SS=()=>(typeof S!=="undefined"?S:{});
+const $=id=>document.getElementById(id);
+const C0=299792458, E0=8.854187817e-12, MU0=4e-7*Math.PI;
+// tissue properties near 4 GHz (single-frequency approximation; Lazebnik 2007 / Gabriel 1996)
+const MAT=[[1,0],[36,2.6],[4.9,0.25],[40,3.6],[50,4.2],[46,3.9],[69,4.5],[9,0.3],[50,3.0],[25,1.5],[2.2,0.9]];
+//         0 air  1 skin   2 fat     3 fibro  4 mal    5 ben    6 cyst   7 calc  8 muscle 9 deep
+const COL=[[250,251,252],[176,122,88],[246,225,196],[222,158,138],[201,42,42],[64,192,87],[116,192,252],[255,255,255],[178,110,100],[196,165,155],[60,64,72]];
+// shear-wave speed (m/s) from stiffness E: c=sqrt(E/(3*1000))
+const CS=[0,1.6,0.8,0.85,2.0,1.15,0.35,0.85,1.8,1.5,0];
+const DX=1.2e-3, PML=10;
+const F0=3.8e9, TAU=0.13e-9, T0=0.45e-9;
+let PH=null, SC=null, frame=null, running=false;
+
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+function params(){return{mix:+$("x_dens").value,tb:+$("x_tb").value,seed:+$("x_seed").value,br:+$("x_br").value,wifi:$("x_wifi").checked,
+ type:$("x_type").value,D:+$("x_D").value,r:+$("x_r").value,a:+$("x_a").value,ell:$("x_path").value==="1",nAnt:+$("x_nant").value,collar:!!SS().collar,prev:$("x_prev").checked}}
+
+/* ---------- phantom ---------- */
+function buildPhantom(P){
+ const b=P.tb, yc=b*0.4, Ry=b-yc, Rx=Ry*1.0, stand=20;
+ // antenna path (mm, relative to rotation center (0,yc))
+ const ants=[], Rc=Math.max(Rx,Ry)+stand;
+ for(let k=0;k<P.nAnt;k++){const th=(25+130*k/(P.nAnt-1))*Math.PI/180;
+  let ax,ay; if(P.ell){ax=1.32*Rc*Math.cos(th);ay=0.86*Rc*Math.sin(th)}else{ax=Rc*Math.cos(th);ay=Rc*Math.sin(th)}
+  ants.push([ax,ay+yc])}
+ let xmax=0,ymax=0;ants.forEach(p=>{xmax=Math.max(xmax,Math.abs(p[0]));ymax=Math.max(ymax,p[1])});
+ let x0=-(xmax+12+PML*DX*1e3), x1=-x0; const y0=-30-PML*DX*1e3, y1=ymax+12+PML*DX*1e3;
+ const nx=2*Math.ceil((x1-x0)/(2*DX*1e3)), ny=Math.ceil((y1-y0)/(DX*1e3)), N=nx*ny;
+ x0=-nx*DX*1e3/2; // grid exactly symmetric about the breast axis
+ const lab=new Uint8Array(N);
+ const X=i=>x0+(i+0.5)*DX*1e3, Y=j=>y0+(j+0.5)*DX*1e3;
+ const inEll=(x,y,dr)=>{const u=x/(Rx-dr),v=(y-yc)/(Ry-dr);return u*u+v*v<=1};
+ const R=rng(P.seed*7919+13);
+ // fibroglandular texture: radially elongated blobs, denser toward the centre
+ const blobs=[];for(let n=0;n<90;n++){let x,y;do{x=(R()*2-1)*Rx;y=yc+(R()*2-1)*Ry}while(!inEll(x,y,4)||y<2);
+  const rr=Math.hypot(x/Rx,(y-yc)/Ry), ang=Math.atan2(y-yc,x);blobs.push([x,y,2+R()*5,ang,1-0.55*rr])}
+ const fAt=(x,y)=>{let s=0;for(const q of blobs){const dx=x-q[0],dy=y-q[1];if(dx*dx+dy*dy>400)continue;const c=Math.cos(q[3]),sn=Math.sin(q[3]);const ra=dx*c+dy*sn,rt=-dx*sn+dy*c;s+=q[4]*Math.exp(-(ra*ra/(4*q[2]*q[2])+rt*rt/(q[2]*q[2])))}return s};
+ // threshold so that the glandular fraction equals the chosen density
+ let thr=1e9;{const v=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=X(i),y=Y(j);if(y>=0&&inEll(x,y,2))v.push(fAt(x,y))}v.sort((a,b)=>a-b);if(P.mix>0&&v.length)thr=v[Math.floor((1-P.mix)*(v.length-1))]}
+ let tum=null,ph0=R()*6.28;
+ if(P.type!=="none"){const th=(90+P.a)*Math.PI/180, rad=P.r*(Ry-P.D/2-4);tum={x:rad*Math.cos(th),y:yc+rad*Math.sin(th),R:P.D/2}}
+ const calc=[];if(P.type==="dcis"){for(let n=0;n<40;n++){const t=R()*6.28,q=Math.sqrt(R())*P.D/2;calc.push([tum.x+q*Math.cos(t),tum.y+q*Math.sin(t)])}}
+ const classify=(x,y)=>{
+  if(y<0)return y<-14?9:(y<-2?8:1);
+  if(!inEll(x,y,0)){if(P.collar&&y<=12&&Math.abs(x)<Rx+26)return 10;return 0} if(!inEll(x,y,2))return 1;
+  let L=fAt(x,y)>thr?3:2;
+  if(tum){const dx=x-tum.x,dy=y-tum.y,d=Math.hypot(dx,dy),phi=Math.atan2(dy,dx),R0=tum.R;
+   if(P.type==="mal"){let lim=R0*(1+0.16*Math.sin(5*phi+ph0)+0.08*Math.sin(11*phi));lim+=Math.pow(Math.abs(Math.sin(3.5*phi+ph0)),40)*R0*0.9;if(d<=lim)L=4}
+   else if(P.type==="ben"){const u=dx*Math.cos(ph0)+dy*Math.sin(ph0),w=-dx*Math.sin(ph0)+dy*Math.cos(ph0);if((u*u)/(R0*R0*1.3)+(w*w)/(R0*R0*0.75)<=1)L=5}
+   else if(P.type==="cyst"){if(d<=R0)L=6}
+   else if(P.type==="dcis"){if(d<=R0){L=3;for(const c of calc)if(Math.hypot(x-c[0],y-c[1])<0.5){L=7;break}}}}
+  return L};
+ // sub-cell averaging (3x3 samples per cell) removes the staircase of curved boundaries
+ const eps=new Float32Array(N),sig=new Float32Array(N),h=DX*1e3;
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=X(i),y=Y(j);
+  const near=Math.abs(y)<4||Math.abs(Math.hypot(x/Rx,(y-yc)/Ry)-1)<0.15||(tum&&Math.hypot(x-tum.x,y-tum.y)<tum.R*2.2+3)||(y>0&&inEll(x,y,0));
+  if(!near){const L=classify(x,y);lab[k]=L;eps[k]=MAT[L][0];sig[k]=MAT[L][1];continue}
+  let se=0,ss=0,cnt=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=classify(x+a*h/3,y+b*h/3);se+=MAT[L][0];ss+=MAT[L][1]}
+  lab[k]=classify(x,y);eps[k]=se/9;sig[k]=ss/9}
+ const inner=[];for(let k=0;k<N;k++)if(lab[k]>=2&&lab[k]<=7)inner.push(k);
+ const antF=ants.map(p=>[(p[0]-x0)/(DX*1e3)-0.5,(p[1]-y0)/(DX*1e3)-0.5]); // exact (fractional) antenna positions
+ const antIJ=antF.map(([fi,fj])=>[Math.round(fi),Math.round(fj)]);
+ antF.forEach(([fi,fj])=>{for(const i of [Math.floor(fi),Math.floor(fi)+1])for(const j of [Math.floor(fj),Math.floor(fj)+1]){const k=j*nx+i;eps[k]=1;sig[k]=0;lab[k]=0}});
+ // skin distance per antenna (nearest skin point) in metres
+ const skinPts=[];for(let n=0;n<720;n++){const t=n/720*2*Math.PI;const x=Rx*Math.cos(t),y=yc+Ry*Math.sin(t);if(y>=0)skinPts.push([x,y])}
+ const dmin=ants.map(([ax,ay])=>{let m=1e9;skinPts.forEach(p=>{m=Math.min(m,Math.hypot(p[0]-ax,p[1]-ay))});return m*1e-3});
+ // mean permittivity inside the breast (what the device estimates from the density setting)
+ let se=0,sn=0;inner.forEach(k=>{se+=eps[k];sn++});const epsEst=sn?se/sn:5;
+ const dt=0.99*DX/(C0*Math.SQRT2);
+ const Tmax=T0+3*TAU+2*(Rc*1.35e-3)/C0+2*((yc+Ry+16)*1e-3)*Math.sqrt(Math.max(epsEst,20))/C0*1.05;
+ const nt=Math.ceil(Tmax/dt);
+ return{P,nx,ny,N,lab,eps,sig,x0,y0,X,Y,yc,Rx,Ry,ants,antIJ,antF,dmin,epsEst,dt,nt,tum,inEll};
+}
+
+/* ---------- FDTD worker (TMz, lossy media, graded absorbing layer) ---------- */
+function workerMain(){
+ self.onmessage=function(e){
+  const m=e.data,nx=m.nx,ny=m.ny,N=nx*ny,dt=m.dt,dx=m.dx,nt=m.nt,P=m.pml;
+  const E0=8.854187817e-12,MU0=4e-7*Math.PI;
+  const Ca=new Float32Array(N),Cb=new Float32Array(N),Da=new Float32Array(N),Db=new Float32Array(N);
+  const Ez=new Float32Array(N),Hx=new Float32Array(N),Hy=new Float32Array(N);
+  const smax=0.8*4/(376.73*dx);
+  function setup(empty){for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;
+   const di=Math.max(0,P-i,i-(nx-1-P)),dj=Math.max(0,P-j,j-(ny-1-P));let sp=0;if(di>0)sp+=smax*Math.pow(di/P,3);if(dj>0)sp+=smax*Math.pow(dj/P,3);
+   const er=empty?1:m.eps[k],s=(empty?0:m.sig[k])+sp*er,e=E0*er,a=s*dt/(2*e);Ca[k]=(1-a)/(1+a);Cb[k]=dt/(e*dx)/(1+a);
+   const sm=sp*MU0/E0,b=sm*dt/(2*MU0);Da[k]=(1-b)/(1+b);Db[k]=dt/(MU0*dx)/(1+b)}}
+  function pulse(t){const u=(t-m.t0)/m.tau;return Math.exp(-u*u)*Math.sin(2*Math.PI*m.f0*(t-m.t0))}
+  const ds=m.ds,fw=Math.ceil(nx/ds),fh=Math.ceil(ny/ds);
+  function run(ant,idx,frames){Ez.fill(0);Hx.fill(0);Hy.fill(0);const i0=Math.floor(ant[0]),j0=Math.floor(ant[1]),fx=ant[0]-i0,fy=ant[1]-j0;
+   const ks=[j0*nx+i0,j0*nx+i0+1,(j0+1)*nx+i0,(j0+1)*nx+i0+1],wk=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];const rec=new Float32Array(nt);
+   for(let n=0;n<nt;n++){
+    for(let j=0;j<ny-1;j++){const o=j*nx;for(let i=0;i<nx;i++){const k=o+i;Hx[k]=Da[k]*Hx[k]-Db[k]*(Ez[k+nx]-Ez[k])}}
+    for(let j=0;j<ny;j++){const o=j*nx;for(let i=0;i<nx-1;i++){const k=o+i;Hy[k]=Da[k]*Hy[k]+Db[k]*(Ez[k+1]-Ez[k])}}
+    for(let j=1;j<ny-1;j++){const o=j*nx;for(let i=1;i<nx-1;i++){const k=o+i;Ez[k]=Ca[k]*Ez[k]+Cb[k]*((Hy[k]-Hy[k-1])-(Hx[k]-Hx[k-nx]))}}
+    const pv=pulse(n*dt);let rv=0;for(let q=0;q<4;q++){Ez[ks[q]]+=wk[q]*pv;rv+=wk[q]*Ez[ks[q]]}rec[n]=rv;
+    if(frames&&n%m.frameEvery===0){const fr=new Int8Array(fw*fh);for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){const v=Ez[Math.min(ny-1,y*ds)*nx+Math.min(nx-1,x*ds)];const a=Math.abs(v);let q=a>1e-6?(Math.log10(a)+6)/6*127:0;q=q>127?127:q;fr[y*fw+x]=v<0?-q:q}
+     self.postMessage({type:"frame",k:idx,n,fw,fh,data:fr},[fr.buffer])}}
+   return rec}
+  setup(true);const eC=[Ca.slice(),Cb.slice(),Da.slice(),Db.slice()];setup(false);const fC=[Ca.slice(),Cb.slice(),Da.slice(),Db.slice()];
+  const use=c=>{Ca.set(c[0]);Cb.set(c[1]);Da.set(c[2]);Db.set(c[3])};
+  self.postMessage({type:"empty"});
+  for(let a=0;a<m.ants.length;a++){use(eC);const e0=run(m.ants[a],-1,false);use(fC);const r=run(m.ants[a],a,true);self.postMessage({type:"rec",k:a,rec:r,emp:e0},[r.buffer,e0.buffer])}
+  self.postMessage({type:"done"});
+ }
+}
+let worker=null;
+function getWorker(){if(worker)worker.terminate();const url=URL.createObjectURL(new Blob(["("+workerMain.toString()+")()"],{type:"text/javascript"}));worker=new Worker(url);return worker}
+
+/* ---------- console ---------- */
+const steps=[["cal","معايرة بالجسم المرجعي والغرفة الفارغة"],["scan","مسح بالهوائي على المسار"],["proc","معالجة الإشارات وإزالة صدى الجلد"],["img","بناء الصورة (Delay-and-Sum)"],["rep","تقرير"]];
+function con(state,extra){$("x_con").innerHTML=steps.map(s=>{const st=state[s[0]]||"";const ic=st==="ok"?"✔":st==="run"?"⏳":"○";return `<div class="${st}">${ic} ${s[1]}${extra&&extra[s[0]]?` <span class="note">${extra[s[0]]}</span>`:""}</div>`}).join("")}
+
+/* ---------- run scan ---------- */
+function startScan(){
+ if(running&&worker){worker.terminate();running=false}
+ const P=params();const ph=buildPhantom(P);PH=ph;PH.recs=new Array(P.nAnt);PH.empty=null;PH.cur=0;frame=null;
+ const st={cal:"run"};con(st,{cal:"لكل موقع (الغرفة بدون مريضة)",scan:`${P.nAnt} موقع · شبكة ${ph.nx}×${ph.ny} · ${ph.nt} خطوة زمنية`});$("x_bar").style.width="0%";
+ const needBase=P.prev&&P.type!=="none";let base=null;
+ if(needBase){base=buildPhantom(Object.assign({},P,{type:"none"}));ph.base={recs:new Array(P.nAnt),emps:new Array(P.nAnt),dmin:base.dmin}}
+ const w=getWorker();running=true;const t0=performance.now();let got=0;const total=P.nAnt*(needBase?2:1);let phase=needBase?"base":"cur";
+ $("x_go").textContent="■ إيقاف";
+ w.onmessage=e=>{const m=e.data;
+  if(m.type==="frame"){frame=m;PH.cur=m.k}
+  else if(m.type==="empty"){PH.empty=true;PH.emps=new Array(P.nAnt);st.cal="ok";st.scan="run";con(st,{scan:`${P.nAnt} موقع · شبكة ${ph.nx}×${ph.ny} · ${ph.nt} خطوة زمنية`})}
+  else if(m.type==="rec"){if(phase==="base"){PH.base.recs[m.k]=m.rec;PH.base.emps[m.k]=m.emp}else{PH.recs[m.k]=m.rec;PH.emps[m.k]=m.emp}got++;$("x_bar").style.width=(got/total*100).toFixed(0)+"%"}
+  else if(m.type==="done"&&phase==="base"){phase="cur";st.scan="run";con(st,{scan:"الفحص الحالي (المرجع من الزيارة السابقة جاهز)"});w.postMessage(msg(ph))}
+  else if(m.type==="done"){if(P.prev&&!PH.base)PH.base={recs:PH.recs,emps:PH.emps,dmin:PH.dmin};running=false;$("x_go").textContent="▶ ابدأ الفحص";st.scan="ok";const sec=((performance.now()-t0)/1000).toFixed(1);
+   PH.scanTime=sec;st.proc="ok";st.img="ok";st.rep="ok";con(st,{scan:`${sec} ثانية`});frame=null;process();drawLive()}};
+ const msg=q=>({nx:q.nx,ny:q.ny,dt:q.dt,dx:DX,nt:ph.nt,pml:PML,eps:q.eps,sig:q.sig,ants:q.antF,t0:T0,tau:TAU,f0:F0,frameEvery:Math.max(12,Math.round(ph.nt/45)),ds:2});
+ if(needBase)con(st,{scan:"أولاً: محاكاة فحص الزيارة السابقة (مرجع)"});
+ w.postMessage(msg(needBase?base:ph));
+ $("x_rep").innerHTML="جاري المسح…";drawLive();
+}
+$("x_go").onclick=()=>{if(running){worker.terminate();running=false;$("x_go").textContent="▶ ابدأ الفحص";con({cal:"ok"},{scan:"أُوقف"});return}startScan()};
+
+/* ---------- signal processing ---------- */
+function shiftSig(s,sh){ // s(t+sh) with sh in samples (linear interpolation)
+ const n=s.length,o=new Float32Array(n);for(let i=0;i<n;i++){const x=i+sh,i0=Math.floor(x),f=x-i0;if(i0>=0&&i0+1<n)o[i]=s[i0]*(1-f)+s[i0+1]*f}return o}
+function process(){processCore(false)}
+function processCore(isBase){
+ if(!PH||!PH.empty||PH.recs.some(r=>!r)||!PH.emps||PH.emps.some(r=>!r))return;
+ const S=SS();const P=PH.P,nt=PH.nt,dt=PH.dt,K=P.nAnt;const R=rng(P.seed*31+7);
+ let amax=0;PH.emps.forEach(e=>{for(let i=0;i<nt;i++)amax=Math.max(amax,Math.abs(e[i]))});
+ const DR=80+(S.avg?20:0), sn=amax*Math.pow(10,-DR/20);
+ const tShift=d=>2*d/C0/dt;
+ const brEff=P.br*(S.exhale?0.15:1)*1e-3;
+ const dref=Math.min(...PH.dmin);
+ const raw=[],aligned=[],meas=[];
+ for(let k=0;k<K;k++){
+  let sc=new Float32Array(nt);const r=PH.recs[k],emp=PH.emps[k];for(let i=0;i<nt;i++)sc[i]=r[i]-emp[i];
+  // breathing: the whole breast shifts by delta (distance change)
+  const delta=gauss(R)*brEff; sc=shiftSig(sc,-tShift(delta));
+  // system drift without calibration (gain + time jitter), direct coupling stays
+  let s=new Float32Array(nt);
+  if(!S.cal){const g=1+gauss(R)*0.02,jit=gauss(R)*1.5e-12/dt;const sj=shiftSig(sc,jit);for(let i=0;i<nt;i++)s[i]=g*sj[i]+emp[i]}else s=sc;
+  // receiver noise + Wi-Fi interference
+  const wifiOn=P.wifi&&!S.lbt,p1=R()*6.28,p2=R()*6.28,aw=amax*Math.pow(10,-52/20);
+  for(let i=0;i<nt;i++){let v=s[i]+gauss(R)*sn;if(wifiOn){const t=i*dt;v+=aw*(Math.sin(2*Math.PI*2.437e9*t+p1)+0.6*Math.sin(2*Math.PI*5.8e9*t+p2))}s[i]=v}
+  raw.push(s);
+  // laser / ISAR distance measurement
+  const lasNoise=S.isar?0.005e-3:0.08e-3;meas.push(PH.dmin[k]+delta+gauss(R)*lasNoise);
+ }
+ const align=!!(S.standoff||S.isar);
+ for(let k=0;k<K;k++)aligned.push(align?shiftSig(raw[k],tShift(meas[k]-dref)):raw[k]);
+ if(S.isar){ // refine alignment from the skin echo itself (cross-correlation, sub-sample)
+  const tS=T0/dt+tShift(dref),a0=Math.floor(tS-0.3e-9/dt),a1=Math.ceil(tS+0.3e-9/dt);
+  for(let it=0;it<2;it++){const m=new Float32Array(nt);for(let k=0;k<K;k++)for(let i=a0;i<=a1;i++)m[i]+=aligned[k][i]/K;
+   for(let k=0;k<K;k++){let best=-1e30,bl=0;for(let l=-12;l<=12;l+=0.25){let c=0;for(let i=a0;i<=a1;i++){const x=i+l,i0=Math.floor(x),f=x-i0;if(i0<0||i0+1>=nt)continue;c+=(aligned[k][i0]*(1-f)+aligned[k][i0+1]*f)*m[i]}if(c>best){best=c;bl=l}}
+    if(bl!==0)aligned[k]=shiftSig(aligned[k],bl)}}
+ }
+ // skin removal
+ const out=[];const t0s=T0/dt, tSkinRef=t0s+tShift(dref);PH.tg=new Array(K).fill(1e9);
+ const mean=new Float32Array(nt);for(let k=0;k<K;k++)for(let i=0;i<nt;i++)mean[i]+=aligned[k][i]/K;
+ // neighbour least-squares artifact filter (Bond et al. 2003 style): predict each channel's skin echo from its neighbours
+ // earliest chest-wall echo per antenna, using the same straight-ray model as the imaging
+ const vB=C0/Math.sqrt(PH.epsEst),xbw=PH.Rx*Math.sqrt(Math.max(0,1-(PH.yc/PH.Ry)**2));
+ const TC=PH.ants.map(([ax,ay])=>{let m=1e9;for(let x=-xbw;x<=xbw;x+=1)m=Math.min(m,rayDelay(ax,ay,x,0.5,vB));return T0/dt+m/dt});
+ let wien=null;
+ if(S.angsub&&S.rpca&&align&&K>=6){wien=[];const tS=tSkinRef,a0=Math.floor(tS-0.2e-9/dt),a1=Math.ceil(tS+0.2e-9/dt);const taps=[-8,-4,0,4,8];
+  for(let k=0;k<K;k++){const J=[];for(let d=1;J.length<4&&d<K;d++){if(k-d>=0)J.push(k-d);if(J.length<4&&k+d<K)J.push(k+d)}
+   const cols=[];J.forEach(j=>taps.forEach(t=>cols.push([j,t])));const M=cols.length;
+   const A=new Float64Array(M*M),bv=new Float64Array(M);
+   const sh=align?tShift(meas[k]-dref):0,c0=Math.floor(TC[k]-sh-0.15e-9/dt),c1=Math.min(nt-9,Math.ceil(TC[k]-sh+0.8e-9/dt));const idxs=[];for(let i=a0;i<=a1;i++)idxs.push(i);if(SS().chestWin)for(let i=Math.max(c0,a1+1);i<=c1;i+=1)idxs.push(i);
+   for(let p=0;p<M;p++){const[jp,tp]=cols[p];for(const i of idxs){const xp=aligned[jp][i+tp]||0;bv[p]+=xp*aligned[k][i];for(let q=p;q<M;q++){const[jq,tq]=cols[q];A[p*M+q]+=xp*(aligned[jq][i+tq]||0)}}}
+   let tr=0;for(let p=0;p<M;p++){for(let q=0;q<p;q++)A[p*M+q]=A[q*M+p];tr+=A[p*M+p]}for(let p=0;p<M;p++)A[p*M+p]+=1e-4*tr/M;
+   // solve A w = b (Gaussian elimination)
+   const w=Array.from(bv);const Am=Array.from(A);for(let c=0;c<M;c++){let piv=c;for(let r=c+1;r<M;r++)if(Math.abs(Am[r*M+c])>Math.abs(Am[piv*M+c]))piv=r;
+    if(piv!==c){for(let q=0;q<M;q++){const t=Am[c*M+q];Am[c*M+q]=Am[piv*M+q];Am[piv*M+q]=t}const t=w[c];w[c]=w[piv];w[piv]=t}
+    for(let r=c+1;r<M;r++){const f=Am[r*M+c]/Am[c*M+c];if(!f)continue;for(let q=c;q<M;q++)Am[r*M+q]-=f*Am[c*M+q];w[r]-=f*w[c]}}
+   for(let c=M-1;c>=0;c--){let s2=w[c];for(let q=c+1;q<M;q++)s2-=Am[c*M+q]*w[q];w[c]=s2/Am[c*M+c]}
+   const pred=new Float32Array(nt);cols.forEach(([j,t],p)=>{const g=w[p];for(let i=0;i<nt;i++){const v=aligned[j][i+t];if(v!==undefined)pred[i]+=g*v}});
+   // apply the prediction only inside the skin and chest-wall windows (tapered), so lesion echoes in between are untouched
+   const tp=Math.round(0.08e-9/dt),win=new Float32Array(nt);const put=(u0,u1)=>{for(let i=Math.max(0,u0-tp);i<=Math.min(nt-1,u1+tp);i++){let v=1;if(i<u0)v=0.5-0.5*Math.cos(Math.PI*(i-(u0-tp))/tp);else if(i>u1)v=0.5+0.5*Math.cos(Math.PI*(i-u1)/tp);win[i]=Math.max(win[i],v)}};
+   put(a0,a1);if(SS().chestWin)put(Math.max(a1+1,c0),nt-1);if(!SS().wfull)for(let i=0;i<nt;i++)pred[i]*=win[i];else for(let i=0;i<Math.max(0,a0-tp);i++)pred[i]*=win[i];wien.push(pred)}}
+ for(let k=0;k<K;k++){let s=new Float32Array(aligned[k]);
+  if(wien){for(let i=0;i<nt;i++)s[i]-=wien[k][i]}
+  else if(S.angsub){
+   if(S.gate){ // windowed skin-template subtraction around the (aligned) skin echo only
+    const tS=align?tSkinRef:t0s+tShift(PH.dmin[k]);const a0=tS-0.2e-9/dt,a1=tS+0.2e-9/dt,tp=0.08e-9/dt;
+    const w=new Float32Array(nt);for(let i=0;i<nt;i++){if(i>=a0-tp&&i<=a1+tp){w[i]=1;if(i<a0)w[i]=0.5-0.5*Math.cos(Math.PI*(i-(a0-tp))/tp);else if(i>a1)w[i]=0.5+0.5*Math.cos(Math.PI*(i-a1)/tp)}}
+    let num=0,den=0;for(let i=0;i<nt;i++){num+=w[i]*s[i]*mean[i];den+=w[i]*mean[i]*mean[i]}const g=den>0?num/den:1; // amplitude-fitted skin template
+    for(let i=0;i<nt;i++)s[i]-=w[i]*g*mean[i];
+   } else {let num=0,den=0;for(let i=0;i<nt;i++){num+=s[i]*mean[i];den+=mean[i]*mean[i]}const g=den>0?num/den:1;for(let i=0;i<nt;i++)s[i]-=g*mean[i]}
+  }
+  if(align)s=shiftSig(s,-tShift(PH.dmin[k]-dref)); // back to true geometry, motion removed
+  if(S.gate){const tS=t0s+tShift(PH.dmin[k])+0.1e-9/dt;for(let i=0;i<nt;i++)if(i<tS)s[i]*=Math.max(0,1-(tS-i)/(0.05e-9/dt));
+   // chest-wall gate: drop everything arriving from the chest wall and beyond
+   const [ax,ay]=PH.ants[k],xb=PH.Rx*Math.sqrt(Math.max(0,1-(PH.yc/PH.Ry)**2)),cx=Math.max(-xb,Math.min(xb,ax));
+   const dcw=Math.hypot(ax-cx,ay)*1e-3,bx=Math.abs(ax)>xb?ax:(ax>=0?xb:-xb),dbody=Math.hypot(ax-bx,ay)*1e-3;
+   const tc=Math.min(TC[k],PH.P.collar?1e9:t0s+2*dbody/C0/dt)-0.06e-9/dt,tw=0.08e-9/dt;
+   PH.tg[k]=SS().gateChest?tc:1e9}
+  const dv=new Float32Array(nt);for(let i=1;i<nt-1;i++)dv[i]=(s[i+1]-s[i-1])/2; // removes the 2-D Green's-function tail
+  out.push(dv)}
+ PH.raw=raw;PH.out=out;
+ if(S.change&&PH.base&&PH.base.recs.every(r=>r)&&!PH._inBase){ // change detection: subtract last year's scan, processed the same way
+  const save={recs:PH.recs,emps:PH.emps,raw:PH.raw,out:PH.out,tg:PH.tg};PH._inBase=true;PH.recs=PH.base.recs;PH.emps=PH.base.emps;
+  const Pp=PH.P;PH.P=Object.assign({},Pp,{seed:Pp.seed+1000});processCore(true);const bo=PH.out;PH.P=Pp;PH._inBase=false;
+  Object.assign(PH,save);const R2=rng(Pp.seed*977+1);
+  for(let k=0;k<K;k++){const rep=gauss(R2)*0.25e-3,g=1+gauss(R2)*0.01;const b=shiftSig(bo[k],tShift(rep));for(let i=0;i<nt;i++)PH.out[k][i]-=g*b[i]}
+ }
+ if(PH._inBase)return;
+ image(PH.out);report();drawSino();drawImg();
+}
+function rayDelay(ax,ay,x,y,v){const ph=PH,dx=x-ax,dy=y-ay,L=Math.hypot(dx,dy);const u0=ax/ph.Rx,v0=(ay-ph.yc)/ph.Ry,du=dx/ph.Rx,dv=dy/ph.Ry;const qa=du*du+dv*dv,qb=2*(u0*du+v0*dv),qc=u0*u0+v0*v0-1;const disc=qb*qb-4*qa*qc;
+ let te=0;if(disc>0)te=Math.min(1,Math.max(0,(-qb-Math.sqrt(disc))/(2*qa)));return 2*(te*L*1e-3/C0+(1-te)*L*1e-3/v)}
+/* ---------- Delay-and-Sum imaging ---------- */
+function image(sig){
+ const ph=PH,K=sig.length,dt=ph.dt,v=C0/Math.sqrt(ph.epsEst),step=1.0;
+ const xs=[],ys=[];for(let x=-ph.Rx;x<=ph.Rx;x+=step)xs.push(x);for(let y=0;y<=ph.yc+ph.Ry;y+=step)ys.push(y);const skinM=(SS().gate?6:3);
+ const W=xs.length,H=ys.length,img=new Float32Array(W*H).fill(-1);
+ const A=ph.ants.map(p=>[p[0],p[1]]);
+ // aperture taper: edge channels have the poorest artifact removal (one-sided neighbours)
+ const AW=A.map((_,k)=>{const u=k/(K-1),e=Math.min(u,1-u);return e<0.15?0.5-0.5*Math.cos(Math.PI*e/0.15):1});
+ const t0s=T0/dt;
+ for(let b=0;b<H;b++)for(let a=0;a<W;a++){const x=xs[a],y=ys[b];if(!ph.inEll(x,y,skinM)||y<10)continue;let s=0,s2=0,nu=0;
+  for(let k=0;k<K;k++){const ax=A[k][0],ay=A[k][1];
+   const tau=rayDelay(ax,ay,x,y,v);const idx=t0s+tau/dt,i0=Math.floor(idx),f=idx-i0;
+   if(i0>=0&&i0+1<sig[k].length&&idx<(ph.tg?ph.tg[k]:1e9)){const q=AW[k]*(sig[k][i0]*(1-f)+sig[k][i0+1]*f);s+=q;s2+=q*q;nu++}}
+  const cf=nu?s*s/(nu*s2+1e-30):0; // coherence factor: echoes that line up across antennas are kept, scattered clutter is suppressed
+  img[b*W+a]=s*s*cf}
+ ph.img={img,W,H,xs,ys};
+}
+/* ---------- metrics + report ---------- */
+function report(){
+ const ph=PH,im=ph.img,P=ph.P;let mx=0,mi=-1;const vals=[];
+ for(let n=0;n<im.img.length;n++){const v=im.img[n];if(v<0)continue;vals.push(v);if(v>mx){mx=v;mi=n}}
+ vals.sort((a,b)=>a-b);const med=vals[Math.floor(vals.length/2)]||1e-30;
+ const px=im.xs[mi%im.W],py=im.ys[Math.floor(mi/im.W)];ph.peak=[px,py];
+ const PMR=10*Math.log10(mx/med);ph.PMR=PMR;
+ // prominence: peak vs strongest point outside a 12 mm radius around the peak
+ let m2=0;for(let n=0;n<im.img.length;n++){const v=im.img[n];if(v<0)continue;const x=im.xs[n%im.W],y=im.ys[Math.floor(n/im.W)];if(Math.hypot(x-px,y-py)>12)m2=Math.max(m2,v)}
+ const prom=10*Math.log10(mx/Math.max(m2,1e-30));ph.prom=prom;
+ const flag=prom>=3.0;
+ let truth="",scr=null,loc=null;
+ if(ph.tum){let et=0,ec=0;for(let n=0;n<im.img.length;n++){const v=im.img[n];if(v<0)continue;const x=im.xs[n%im.W],y=im.ys[Math.floor(n/im.W)],d=Math.hypot(x-ph.tum.x,y-ph.tum.y);if(d<=ph.tum.R+3)et=Math.max(et,v);else if(d>ph.tum.R+10)ec=Math.max(ec,v)}
+  scr=10*Math.log10(Math.max(et,1e-30)/Math.max(ec,1e-30));loc=Math.hypot(px-ph.tum.x,py-ph.tum.y)}
+ const hit=ph.tum&&loc<=ph.tum.R+5;
+ ph.mw={flag,hit,scr,loc};
+ const st=window.STIFF_RESULT;let stTxt="";if(st&&st.key===phKey())stTxt=st.det?"✔ الصلابة: شذوذ بالتوقيت":"✖ الصلابة: ماكو شذوذ";
+ let verdict,col;
+ const mwPos=flag, chan=(mwPos?1:0)+(st&&st.key===phKey()&&st.det?1:0);
+ const need=(SS().twoEvid)?2:1;
+ if(!ph.tum){if(chan>=need){verdict="إنذار كاذب ✖ (الثدي سليم بس الجهاز أشّر)";col="#c92a2a"}else if(chan>0){verdict="أصفر: دليل واحد بس، يحتاج إعادة تأكيد (الثدي سليم فعلاً)";col="#e67700"}else{verdict="سليم ✔ (صحيح)";col="#2b8a3e"}}
+ else{ if(chan>=need&&(hit||(st&&st.det))){verdict="أحمر: منطقة مشكوكة، وهي فعلاً مكان الكتلة ✔";col="#c92a2a"}
+  else if(mwPos&&!hit){verdict="أشّر على مكان غلط ✖ (أقوى نقطة مو الكتلة)";col="#e67700"}
+  else if(chan>=1){verdict="أصفر: دليل واحد، يحتاج إعادة تأكيد";col="#e67700"}
+  else{verdict="لم تُكتشف الكتلة ✖ (سلبي كاذب)";col="#868e96"}}
+ const tumTxt=ph.tum?`الكتلة الحقيقية: ${P.D} ملم، عمقها من الجلد ≈ ${(Math.max(0,distToSkin(ph.tum.x,ph.tum.y))).toFixed(0)} ملم`:"لا توجد كتلة";
+ $("x_rep").innerHTML=`<div style="font-weight:700;font-size:16px;color:${col}">${verdict}</div>
+ <table><tr><td>بروز أقوى نقطة عن غيرها</td><td class="n">${prom.toFixed(1)} dB ${flag?"(مشكوكة ≥ 3 dB)":"(أقل من الحد)"}</td></tr>
+ ${scr!==null?`<tr><td>نسبة الكتلة إلى التشويش (SCR)</td><td class="n">${scr.toFixed(1)} dB</td></tr><tr><td>خطأ تحديد المكان</td><td class="n">${loc.toFixed(1)} ملم</td></tr>`:""}
+ <tr><td>εr المقدّرة للثدي</td><td class="n">${ph.epsEst.toFixed(1)}</td></tr>
+ <tr><td>زمن المسح (محاكاة)</td><td class="n">${ph.scanTime||"—"} ث</td></tr></table>
+ <div class="note">${tumTxt}. ${stTxt}</div>`;
+}
+function distToSkin(x,y){const ph=PH;let m=1e9;for(let n=0;n<360;n++){const t=n/360*2*Math.PI;const sx=ph.Rx*Math.cos(t),sy=ph.yc+ph.Ry*Math.sin(t);if(sy<0)continue;m=Math.min(m,Math.hypot(sx-x,sy-y))}return m}
+function phKey(){return PH?JSON.stringify([PH.P.mix,PH.P.tb,PH.P.seed,PH.P.type,PH.P.D,PH.P.r,PH.P.a]):""}
+
+/* ---------- drawing ---------- */
+function fit(c){const dpr=Math.min(2,window.devicePixelRatio||1);const w=c.clientWidth||300,h=+c.getAttribute("height");c.width=w*dpr;c.height=h*dpr;c.style.height=h+"px";const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);return[x,w,h]}
+function tissueImage(ph){const id=new ImageData(ph.nx,ph.ny);for(let j=0;j<ph.ny;j++)for(let i=0;i<ph.nx;i++){const k=j*ph.nx+i,kk=((ph.ny-1-j)*ph.nx+i)*4,c=COL[ph.lab[k]];id.data[kk]=c[0];id.data[kk+1]=c[1];id.data[kk+2]=c[2];id.data[kk+3]=255}return id}
+let tissueCanvas=null,tissueFor=null;
+function getTissue(ph){if(tissueFor===ph)return tissueCanvas;const c=document.createElement("canvas");c.width=ph.nx;c.height=ph.ny;c.getContext("2d").putImageData(tissueImage(ph),0,0);tissueCanvas=c;tissueFor=ph;return c}
+function placeRect(W,H,ph){const s=Math.min(W/ph.nx,H/ph.ny);const w=ph.nx*s,h=ph.ny*s;return{s,ox:(W-w)/2,oy:(H-h)/2,w,h}}
+function drawLive(){
+ const c=$("x_live");const[x,W,H]=fit(c);x.clearRect(0,0,W,H);
+ if(!PH){const P=params();PH=buildPhantom(P);PH.recs=[];}
+ const ph=PH,r=placeRect(W,H,ph);x.imageSmoothingEnabled=false;x.drawImage(getTissue(ph),r.ox,r.oy,r.w,r.h);
+ if(frame){const fw=frame.fw,fh=frame.fh;const oc=document.createElement("canvas");oc.width=fw;oc.height=fh;const id=oc.getContext("2d").createImageData(fw,fh);
+  for(let y=0;y<fh;y++)for(let xx=0;xx<fw;xx++){const q=frame.data[y*fw+xx],a=Math.abs(q)/127,kk=((fh-1-y)*fw+xx)*4;if(a<0.18)continue;const al=Math.min(1,(a-0.18)*1.5);
+   if(q>0){id.data[kk]=214;id.data[kk+1]=51;id.data[kk+2]=108}else{id.data[kk]=28;id.data[kk+1]=126;id.data[kk+2]=214}id.data[kk+3]=al*235}
+  oc.getContext("2d").putImageData(id,0,0);x.imageSmoothingEnabled=true;x.drawImage(oc,r.ox,r.oy,r.w,r.h)}
+ const toS=([i,j])=>[r.ox+(i+0.5)*r.s,r.oy+(ph.ny-1-j+0.5)*r.s];
+ x.strokeStyle="#0f766e";x.setLineDash([3,3]);x.beginPath();ph.antIJ.forEach((p,k)=>{const[a,b]=toS(p);k?x.lineTo(a,b):x.moveTo(a,b)});x.stroke();x.setLineDash([]);
+ ph.antIJ.forEach((p,k)=>{const[a,b]=toS(p);x.fillStyle=k===ph.cur&&running?"#e8590c":"#0f766e";x.beginPath();x.arc(a,b,k===ph.cur&&running?5:2.5,0,7);x.fill()});
+ const cx=r.ox+(0-ph.x0)/(DX*1e3)*r.s,cy=r.oy+(ph.ny-(ph.yc-ph.y0)/(DX*1e3))*r.s;x.strokeStyle="#13283d";x.beginPath();x.moveTo(cx-5,cy);x.lineTo(cx+5,cy);x.moveTo(cx,cy-5);x.lineTo(cx,cy+5);x.stroke();
+ x.fillStyle="#5a6b7d";x.font="11px system-ui";x.textAlign="center";x.fillText("جدار الصدر والجسم",W/2,r.oy+r.h-6);
+ x.fillText("+ مركز الدوران",cx,cy+16);
+ if(frame&&running){x.fillStyle="#13283d";x.textAlign="right";x.fillText(`موقع ${frame.k+1}/${ph.P.nAnt} · t=${(frame.n*ph.dt*1e9).toFixed(2)} ns`,W-6,14)}
+}
+function drawImg(){
+ const c=$("x_img");const[x,W,H]=fit(c);x.clearRect(0,0,W,H);if(!PH||!PH.img)return;const ph=PH,im=ph.img;
+ const r=placeRect(W,H,ph);x.globalAlpha=0.55;x.imageSmoothingEnabled=false;x.drawImage(getTissue(ph),r.ox,r.oy,r.w,r.h);x.globalAlpha=1;
+ let mx=0;for(const v of im.img)mx=Math.max(mx,v);
+ const oc=document.createElement("canvas");oc.width=im.W;oc.height=im.H;const id=oc.getContext("2d").createImageData(im.W,im.H);
+ for(let b=0;b<im.H;b++)for(let a=0;a<im.W;a++){const v=im.img[b*im.W+a];if(v<0)continue;const d=10*Math.log10(v/mx+1e-30);if(d<-12)continue;const t=(d+12)/12;const kk=((im.H-1-b)*im.W+a)*4;
+  id.data[kk]=255;id.data[kk+1]=Math.round(60+170*t);id.data[kk+2]=Math.round(20*t);id.data[kk+3]=Math.round(60+180*t)}
+ oc.getContext("2d").putImageData(id,0,0);
+ const mmx=X=>r.ox+((X-ph.x0)/(DX*1e3))*r.s, mmy=Y=>r.oy+(ph.ny-(Y-ph.y0)/(DX*1e3))*r.s;
+ const x0=mmx(im.xs[0]-0.5),x1=mmx(im.xs[im.W-1]+0.5),y0=mmy(im.ys[im.H-1]+0.5),y1=mmy(im.ys[0]-0.5);
+ x.imageSmoothingEnabled=true;x.drawImage(oc,x0,y0,x1-x0,y1-y0);
+ if(ph.tum){x.strokeStyle="#13283d";x.setLineDash([4,3]);x.lineWidth=1.5;x.beginPath();x.arc(mmx(ph.tum.x),mmy(ph.tum.y),(ph.tum.R+1)/(DX*1e3)*r.s,0,7);x.stroke();x.setLineDash([]);x.lineWidth=1}
+ if(ph.peak){const a=mmx(ph.peak[0]),b=mmy(ph.peak[1]);x.strokeStyle=ph.mw&&ph.mw.flag?"#c92a2a":"#5a6b7d";x.lineWidth=2;x.beginPath();x.moveTo(a-8,b);x.lineTo(a+8,b);x.moveTo(a,b-8);x.lineTo(a,b+8);x.stroke();x.lineWidth=1}
+ x.fillStyle="#5a6b7d";x.font="11px system-ui";x.textAlign="center";x.fillText("المقياس: 0 إلى −12 dB",W/2,H-4);
+}
+function drawSino(){
+ const c=$("x_sino");const[x,W,H]=fit(c);x.clearRect(0,0,W,H);if(!PH||!PH.out)return;const ph=PH,K=ph.P.nAnt,nt=ph.nt;
+ const half=(W-10)/2;
+ const panel=(sigs,ox,title)=>{let mx=0;sigs.forEach(s=>{for(let i=0;i<nt;i++)mx=Math.max(mx,Math.abs(s[i]))});
+  const oc=document.createElement("canvas");oc.width=K;oc.height=nt;const id=oc.getContext("2d").createImageData(K,nt);
+  for(let k=0;k<K;k++)for(let i=0;i<nt;i++){const v=sigs[k][i]/mx,a=Math.abs(v);let q=a>1e-5?(Math.log10(a)+5)/5:0;q=Math.max(0,Math.min(1,q));const kk=(i*K+k)*4;
+   if(v>0){id.data[kk]=255;id.data[kk+1]=255*(1-q);id.data[kk+2]=255*(1-q)}else{id.data[kk]=255*(1-q);id.data[kk+1]=255*(1-q*0.6);id.data[kk+2]=255}id.data[kk+3]=255}
+  oc.getContext("2d").putImageData(id,0,0);x.imageSmoothingEnabled=false;x.drawImage(oc,ox,18,half,H-22);
+  x.fillStyle="#13283d";x.font="bold 12px system-ui";x.textAlign="center";x.fillText(title,ox+half/2,13)};
+ panel(ph.raw,W-half,"قبل");panel(ph.out,0,"بعد إزالة الجلد");
+}
+
+/* ---------- shear-wave stiffness simulation ---------- */
+let sw=null;
+function runStiff(){
+ if(!PH){PH=buildPhantom(params());PH.recs=[]}
+ const ph=PH,S=SS();
+ if(!S.shakers){$("s_rep").innerHTML='<b style="color:#c92a2a">الهزّازات مطفية.</b> شغّلي «هزّازات المسند» من تبويب المشاكل والحلول أو اختاري «المرحلة 1+2».';return}
+ const ds=2,nx=Math.floor(ph.nx/ds),ny=Math.floor(ph.ny/ds),dx=DX*ds;
+ const labAt=(i,j)=>ph.lab[(j*ds)*ph.nx+i*ds];
+ const mk=(withT)=>{const c=new Float32Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let L=labAt(i,j);if(!withT&&(L===4||L===5||L===6||L===7))L=(L===7?3:2);c[j*nx+i]=CS[L]}return c};
+ const cT=mk(true),cR=mk(false);
+ const f=+$("s_f").value,dt=0.5*dx/(2.2*Math.SQRT2),T=0.32,nt=Math.ceil(T/dt);
+ // receivers: skin points facing each antenna
+ const rec=PH.antIJ.map(([i,j])=>{const ax=ph.X(i),ay=ph.Y(j);let best=null,bd=1e9;for(let n=0;n<720;n++){const t=n/720*2*Math.PI;const sx=ph.Rx*Math.cos(t)*0.985,sy=ph.yc+ph.Ry*Math.sin(t)*0.985;if(sy<2)continue;const d=Math.hypot(sx-ax,sy-ay);if(d<bd){bd=d;best=[sx,sy]}}
+  let ri=Math.round((best[0]-ph.x0)/(dx*1e3)-0.5),rj=Math.round((best[1]-ph.y0)/(dx*1e3)-0.5);
+  // make sure the receiver sits inside tissue (step toward the rotation centre)
+  const cxg=(0-ph.x0)/(dx*1e3),cyg=(ph.yc-ph.y0)/(dx*1e3);for(let n=0;n<6&&CS[ph.lab[(rj*ds)*ph.nx+ri*ds]]===0;n++){ri+=Math.sign(cxg-ri);rj+=Math.sign(cyg-rj)}
+  return[ri,rj]});
+ const srcJ=Math.round((-22-ph.y0)/(dx*1e3)),srcI=[];for(let s=0;s<6;s++)srcI.push(Math.round(nx*(0.2+0.12*s)));
+ const ricker=t=>{const a=Math.PI*f*(t-1.2/f);return(1-2*a*a)*Math.exp(-a*a)};
+ const simulate=(c,frames)=>{const u0=new Float32Array(nx*ny),u1=new Float32Array(nx*ny),u2=new Float32Array(nx*ny);const tr=rec.map(()=>new Float32Array(nt));const r2=(dt/dx)*(dt/dx);const gam=12;
+  const fr=[];let a=u0,b=u1,n2=u2;
+  for(let n=0;n<nt;n++){for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;const ck=c[k];if(ck===0){n2[k]=0;continue}const c2=ck*ck;
+    const cE=c[k+1],cW=c[k-1],cN=c[k+nx],cS=c[k-nx];
+    const fE=cE?0.5*(c2+cE*cE):0,fW=cW?0.5*(c2+cW*cW):0,fN=cN?0.5*(c2+cN*cN):0,fS=cS?0.5*(c2+cS*cS):0;
+    const lap=fE*(b[k+1]-b[k])+fW*(b[k-1]-b[k])+fN*(b[k+nx]-b[k])+fS*(b[k-nx]-b[k]);
+    n2[k]=(2*b[k]-(1-gam*dt/2)*a[k]+r2*lap)/(1+gam*dt/2)}
+   const s=ricker(n*dt)*200e-6*0.05;srcI.forEach(i=>{n2[srcJ*nx+i]+=s});
+   rec.forEach(([i,j],q)=>{tr[q][n]=n2[j*nx+i]});
+   if(frames&&n%Math.round(nt/60)===0)fr.push(Float32Array.from(n2));
+   const t=a;a=b;b=n2;n2=t}
+  return{tr,fr}};
+ const A=simulate(cT,true),B=simulate(cR,false);
+ {let m=0;B.tr.forEach(t=>{for(const v of t)m=Math.max(m,Math.abs(v))});const g=20e-6/(m||1);A.tr.forEach(t=>{for(let i=0;i<t.length;i++)t[i]*=g});B.tr.forEach(t=>{for(let i=0;i<t.length;i++)t[i]*=g})}
+ // noise + arrival-time shift by cross-correlation
+ const R=rng(ph.P.seed*101+5),sd=(+$("s_n").value)*1e-6/((S.tr)?3.2:1);
+ const dts=[],sig=[];
+ A.tr.forEach((tr,q)=>{const ref=B.tr[q],n=tr.length;const a=Float32Array.from(tr,v=>v+gauss(R)*sd),b=Float32Array.from(ref,v=>v+gauss(R)*sd);
+  const L=Math.round(0.03/dt),cc=[];let best=-1e30,bl=0;for(let l=-L;l<=L;l++){let s=0;for(let i=Math.max(0,-l);i<Math.min(n,n-l);i++)s+=a[i+l]*b[i];cc.push(s);if(s>best){best=s;bl=l}}
+  let fr=0;const ci=bl+L;if(ci>0&&ci<cc.length-1){const y0=cc[ci-1],y1=cc[ci],y2=cc[ci+1],den=y0-2*y1+y2;if(den<0)fr=0.5*(y0-y2)/den} // sub-sample peak
+  dts.push(-(bl+fr)*dt*1000);let sl=0;for(let i=1;i<n;i++)sl=Math.max(sl,Math.abs(ref[i]-ref[i-1])/dt);sig.push(sl>0?sd/sl*1000*Math.SQRT2:99)});
+ const bio=0.3; dts.forEach((v,i)=>{dts[i]=v+gauss(R)*bio}); // natural left/right (or year-to-year) asymmetry of the reference
+ const sv=sig.filter(v=>v<50).sort((a,b)=>a-b);const sigma=Math.hypot(Math.max(0.02,sv.length?sv[Math.floor(sv.length/2)]:1),bio);
+ const thr=4*sigma;const mx=Math.max(...dts.map(Math.abs));const det=mx>thr;
+ sw={A,nx,ny,dx,dts,thr,det,f,idx:0,cT,ph};
+ window.STIFF_RESULT={key:phKey(),det};
+ const t=PH.tum;
+ $("s_rep").innerHTML=`<div style="font-weight:700;font-size:16px;color:${det?"#c92a2a":"#2b8a3e"}">${det?(dts[dts.map(Math.abs).indexOf(mx)]>0?"✔ شذوذ: الموجة وصلت أبكر ← نسيج أصلب من المحيط":"✔ شذوذ: الموجة وصلت متأخرة ← نسيج أطرى (مثل كيس سائل)"):"✖ ماكو شذوذ واضح"}</div>
+ <table><tr><td>أكبر فرق بالوصول (+ أبكر / − متأخر)</td><td class="n">${mx.toFixed(2)} ms</td></tr><tr><td>حد الكشف (4σ)</td><td class="n">${thr.toFixed(2)} ms</td></tr><tr><td>تردد الهزة</td><td class="n">${f} Hz</td></tr></table>
+ <div class="note">${t?`الكتلة: ${ {mal:"خبيث (أصلب ~6×)",ben:"حميد (أصلب ~2×)",cyst:"كيس (طري، سائل)",dcis:"تكلسات (صلابة قريبة من المحيط)"}[ph.P.type]}`:"الثدي سليم"} · ${S.tr?"التركيز بعكس الزمن مفعّل (+10 dB تقديري)":""} · المقارنة مع الثدي الثاني/الزيارة السابقة.</div>`;
+ if(PH.img)report();drawStiffPlot();animStiff();
+}
+$("s_go").onclick=runStiff;
+function animStiff(){if(!sw)return;sw.idx=0;const go=()=>{if(!sw||!$("stiff").classList.contains("on"))return;drawStiffLive();sw.idx++;if(sw.idx<sw.A.fr.length)setTimeout(()=>requestAnimationFrame(go),60)};go()}
+function drawStiffLive(){
+ const c=$("s_live");const[x,W,H]=fit(c);x.clearRect(0,0,W,H);if(!PH)return;const ph=PH,r=placeRect(W,H,ph);
+ x.imageSmoothingEnabled=false;x.drawImage(getTissue(ph),r.ox,r.oy,r.w,r.h);
+ if(sw&&sw.A.fr.length){const fr=sw.A.fr[Math.min(sw.idx,sw.A.fr.length-1)],nx=sw.nx,ny=sw.ny;let mx=0;for(const v of fr)mx=Math.max(mx,Math.abs(v));
+  const oc=document.createElement("canvas");oc.width=nx;oc.height=ny;const id=oc.getContext("2d").createImageData(nx,ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const v=fr[j*nx+i]/(mx||1),a=Math.min(1,Math.abs(v)*2.2),kk=((ny-1-j)*nx+i)*4;if(a<0.06||sw.cT[j*nx+i]===0)continue;
+   if(v>0){id.data[kk]=112;id.data[kk+1]=72;id.data[kk+2]=232}else{id.data[kk]=250;id.data[kk+1]=176;id.data[kk+2]=5}id.data[kk+3]=a*220}
+  oc.getContext("2d").putImageData(id,0,0);x.imageSmoothingEnabled=true;x.drawImage(oc,r.ox,r.oy,r.w,r.h)}
+ x.fillStyle="#5a6b7d";x.font="11px system-ui";x.textAlign="center";x.fillText("الهزّازات بالظهر (جوه) ← الجلد (فوك)",W/2,H-4);
+}
+function drawStiffPlot(){
+ const c=$("s_plot");const[x,W,H]=fit(c);x.clearRect(0,0,W,H);if(!sw)return;const d=sw.dts,K=d.length,L=36,Rr=W-8,T=14,B=H-26;
+ const m=Math.max(sw.thr*1.6,...d.map(Math.abs))*1.1;const Y=v=>T+(B-T)*(0.5-v/(2*m)),X=k=>L+(Rr-L)*k/(K-1);
+ x.strokeStyle="#d9e1e8";x.beginPath();x.moveTo(L,Y(0));x.lineTo(Rr,Y(0));x.stroke();
+ x.setLineDash([5,4]);x.strokeStyle="#c92a2a";[sw.thr,-sw.thr].forEach(v=>{x.beginPath();x.moveTo(L,Y(v));x.lineTo(Rr,Y(v));x.stroke()});x.setLineDash([]);
+ x.strokeStyle="#0f766e";x.lineWidth=2;x.beginPath();d.forEach((v,k)=>{k?x.lineTo(X(k),Y(v)):x.moveTo(X(k),Y(v))});x.stroke();x.lineWidth=1;
+ d.forEach((v,k)=>{x.fillStyle=Math.abs(v)>sw.thr?"#c92a2a":"#0f766e";x.beginPath();x.arc(X(k),Y(v),3,0,7);x.fill()});
+ x.fillStyle="#5a6b7d";x.font="10px system-ui";x.textAlign="right";x.fillText(m.toFixed(1)+" ms",L-2,T+8);x.fillText("−"+m.toFixed(1),L-2,B);x.fillText("0",L-2,Y(0)+3);
+ x.textAlign="center";x.fillText("نقاط الجلد (يمين ← يسار المريضة)",(L+Rr)/2,H-6);
+}
+
+/* ---------- wiring ---------- */
+const ids=["x_dens","x_tb","x_seed","x_br","x_wifi","x_prev","x_type","x_D","x_r","x_a","x_path","x_nant"];
+function labels(){const P=params();$("xv_tb").textContent=P.tb+" ملم";$("xv_seed").textContent="#"+P.seed;$("xv_br").textContent=P.br+" ملم";$("xv_D").textContent=P.D+" ملم";
+ $("xv_r").textContent=P.r<0.06?"بالمركز":Math.round(P.r*100)+"%";$("xv_a").textContent=(P.a===0?"گدام":(P.a>0?"يسار ":"يمين ")+Math.abs(P.a)+"°");$("sv_f").textContent=$("s_f").value+" Hz";$("sv_n").textContent=$("s_n").value+" µm"}
+ids.forEach(id=>$(id).addEventListener("input",()=>{labels();if(id==="x_br"||id==="x_wifi"){if(PH&&PH.out){PH.P.br=params().br;PH.P.wifi=params().wifi;process()}return}
+ if(running)return;PH=buildPhantom(params());PH.recs=[];frame=null;sw=null;window.STIFF_RESULT=null;drawLive();$("x_img").getContext("2d").clearRect(0,0,9999,9999);$("x_sino").getContext("2d").clearRect(0,0,9999,9999);
+ $("x_rep").innerHTML="تغيّرت المريضة أو الجهاز: اضغطي «ابدأ الفحص».";con({},{})}));
+["s_f","s_n"].forEach(id=>$(id).addEventListener("input",labels));
+$("x_path").addEventListener("change",()=>{if(typeof S!=='undefined'){S.ellipse=$("x_path").value==="1";if(window.syncSwitches)syncSwitches()}});
+$("presets2").onclick=e=>{const p=e.target.dataset.p;if(!p)return;document.querySelectorAll("#presets2 button,#presets button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));window.preset(p)};
+window.onS=()=>{if(typeof S!=='undefined'){const want=S.ellipse?"1":"0";if($("x_path").value!==want||(PH&&PH.P.collar!==!!S.collar)){$("x_path").value=want;if(!running){PH=buildPhantom(params());PH.recs=[];drawLive();$("x_rep").innerHTML="تغيّر تصميم الجهاز (المسار أو الحلقة الماصة): اضغطي «ابدأ الفحص».";return}}}
+ if(PH&&PH.out)process()};
+function loop(){if($("scan").classList.contains("on")&&running)drawLive();requestAnimationFrame(loop)}
+window.addEventListener("resize",()=>{drawLive();if(PH&&PH.img){drawImg();drawSino()}if(sw){drawStiffLive();drawStiffPlot()}});
+document.querySelector("nav").addEventListener("click",e=>{const t=e.target.dataset.t;setTimeout(()=>{if(t==="scan"){drawLive();if(PH&&PH.img){drawImg();drawSino()}}if(t==="stiff"){drawStiffLive();drawStiffPlot()}},30)});
+labels();con({},{});
+window.addEventListener("load",()=>{drawLive();requestAnimationFrame(loop)});
+window.SITSCAN={startScan,process,runStiff,get PH(){return PH},get SW(){return sw}};
+})();
+
 </script>
 </body>
 </html>
